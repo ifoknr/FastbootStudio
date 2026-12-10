@@ -51,23 +51,23 @@
     </Style>
 
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
     </Style>
 
     <Style x:Key="PageSubtitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="{StaticResource Dim}"/>
-        <Setter Property="Margin" Value="0,3,0,0"/>
+        <Setter Property="Margin" Value="0,2,0,0"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
     <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
-        <Setter Property="Margin" Value="0,0,0,12"/>
+        <Setter Property="Margin" Value="{DynamicResource CardTitleMargin}"/>
     </Style>
 
     <Style x:Key="SectionLabel" TargetType="TextBlock">
@@ -87,18 +87,23 @@
     <Style x:Key="StatValue" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
         <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
     </Style>
 
     <!-- Surfaces -->
     <!-- Every card is a sheet of glass: translucent over the sky gradient, with a hairline edge
          and the same 16 px corners everywhere. -->
+    <!-- The scale since the density pass: cards 14 px corners with 16 x 14 padding and 12 px between
+         them; controls 10 px corners; small tiles and tabs 7 to 8 px. -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Glass}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="16"/>
-        <Setter Property="Padding" Value="20,18"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <!-- The sizes read with DynamicResource are set by Density.cs: comfortable (16 x 14 here) or compact. -->
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
     <Style x:Key="WarnCard" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -109,7 +114,7 @@
     <Style x:Key="PageHeader" TargetType="Border">
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="28,18,28,10"/>
+        <Setter Property="Padding" Value="{DynamicResource PageHeaderPadding}"/>
     </Style>
 
     <Style x:Key="Badge" TargetType="Border">
@@ -119,6 +124,7 @@
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="11,4"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
     <Style x:Key="Chip" TargetType="Border">
@@ -129,6 +135,29 @@
         <Setter Property="CornerRadius" Value="11"/>
         <Setter Property="Padding" Value="12,4"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+
+    <!-- Keyboard focus: one ring for every control, drawn just outside it in the accent. It shows
+         for the keyboard only (Tab, arrows), never after a mouse click. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="-3" CornerRadius="13" BorderBrush="{StaticResource Accent}" BorderThickness="2" SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- The same ring inside the control's own edge, for rows and tabs that sit edge to edge. -->
+    <Style x:Key="FocusRingInside">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="1" CornerRadius="7" BorderBrush="{StaticResource Accent}" BorderThickness="2" SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Buttons: one template; variants only change colours. -->
@@ -137,40 +166,43 @@
         <Setter Property="Background" Value="{StaticResource Glass2}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GlassLine2}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="16,0"/>
-        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="MinHeight" Value="{DynamicResource ButtonMinHeight}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
-                <!-- A matte pill: no gradient, no glow. Pressing shrinks it to 0.97; letting go
-                     springs it back with a slight overshoot. -->
+                <!-- A matte pill: no gradient, no glow. The shape, a press tint over it, and the label on top:
+                     hover dims the shape only, never the label (a see-through label softened its letters).
+                     Pressing shrinks it to 0.97; letting go springs it back with a slight overshoot. -->
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="18"
-                            Padding="{TemplateBinding Padding}"
-                            RenderTransformOrigin="0.5,0.5">
-                        <Border.RenderTransform>
+                    <Grid x:Name="root" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
                             <ScaleTransform ScaleX="1" ScaleY="1"/>
-                        </Border.RenderTransform>
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-                    </Border>
+                        </Grid.RenderTransform>
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource ButtonCornerRadius}"/>
+                        <Border x:Name="tint" CornerRadius="{DynamicResource ButtonCornerRadius}" Background="{StaticResource PressTint}" Visibility="Collapsed"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="tint" Property="Visibility" Value="Visible"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                        <DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
                                                          To="0.97" Duration="0:0:0.09" EasingFunction="{StaticResource EaseOut}"/>
-                                        <DoubleAnimation Storyboard.TargetName="bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                        <DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
                                                          To="0.97" Duration="0:0:0.09" EasingFunction="{StaticResource EaseOut}"/>
                                     </Storyboard>
                                 </BeginStoryboard>
@@ -178,19 +210,16 @@
                             <Trigger.ExitActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                        <DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
                                                          To="1" Duration="0:0:0.28" EasingFunction="{StaticResource SpringOut}"/>
-                                        <DoubleAnimation Storyboard.TargetName="bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                        <DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
                                                          To="1" Duration="0:0:0.28" EasingFunction="{StaticResource SpringOut}"/>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
+                            <Setter Property="Opacity" Value="0.45"/>
                             <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -226,6 +255,12 @@
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
     </Style>
 
+    <!-- A button label that wraps onto a second line instead of being cut (long labels, Arabic). Used
+         with Padding="12,7" so two lines have room. -->
+    <DataTemplate x:Key="WrapLabel">
+        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center"/>
+    </DataTemplate>
+
     <!-- A square button holding one icon (the About page's links). -->
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Width" Value="40"/>
@@ -256,7 +291,7 @@
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Margin" Value="0,2,0,0"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -285,10 +320,10 @@
     </Style>
 
     <Style x:Key="HelpButton" TargetType="Button">
-        <Setter Property="Width" Value="34"/>
-        <Setter Property="Height" Value="34"/>
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{StaticResource Accent}"/>
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -297,15 +332,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" CornerRadius="17" Background="{StaticResource Glass2}"
-                            BorderBrush="{StaticResource Raised}" BorderThickness="1">
+                            BorderBrush="{StaticResource Raised}" BorderThickness="1" SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource AccentSoft}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -319,7 +354,7 @@
         <Setter Property="Background" Value="{StaticResource Well}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GlassLine2}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Padding" Value="{DynamicResource InputPadding}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Text}"/>
         <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
         <Setter Property="FontSize" Value="13"/>
@@ -330,7 +365,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="10">
+                            CornerRadius="10" SnapsToDevicePixels="True">
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"/>
                             <!-- Tag doubles as a placeholder, shown while the box is empty. -->
@@ -342,6 +377,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="Text" Value="">
                             <Setter TargetName="hint" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Dim}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
@@ -359,7 +397,7 @@
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -369,7 +407,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Border x:Name="box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Top" Margin="0,1,0,0"
-                                Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                Background="{StaticResource Bg}" BorderBrush="{StaticResource GlassLine2}" BorderThickness="1" SnapsToDevicePixels="True">
                             <Path x:Name="mark" FlowDirection="LeftToRight" Data="M3.5,8.5 L7,12 L13,4.5" Stroke="{StaticResource AccentInk}"
                                   StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
                         </Border>
@@ -382,9 +420,6 @@
                             <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Dim}"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Accent}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -402,29 +437,27 @@
         <Setter Property="Foreground" Value="{StaticResource Dim}"/>
         <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource SegmentMinHeight}"/>
         <Setter Property="Padding" Value="14,0"/>
         <Setter Property="Margin" Value="0,0,6,6"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="bd" CornerRadius="15" Background="{StaticResource Glass2}" BorderBrush="{StaticResource GlassLine}"
-                            BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            BorderThickness="1" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Dim}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{StaticResource AccentFill}"/>
                             <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentFill}"/>
                             <Setter Property="Foreground" Value="{StaticResource AccentInk}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45"/>
@@ -442,12 +475,40 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
-                    <Grid>
+                    <Grid ClipToBounds="True">
                         <Border x:Name="PART_Track" CornerRadius="3" Background="{StaticResource Glass2}"/>
                         <Border x:Name="PART_Indicator" CornerRadius="3" HorizontalAlignment="Left"
                                 Background="{TemplateBinding Foreground}"/>
+                        <!-- "Working, no percentage yet": a short bar that runs along the track. -->
+                        <Border x:Name="runner" Width="90" CornerRadius="3" HorizontalAlignment="Left" Visibility="Collapsed"
+                                Background="{TemplateBinding Foreground}">
+                            <Border.RenderTransform>
+                                <TranslateTransform X="-90"/>
+                            </Border.RenderTransform>
+                        </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <!-- Only when Windows' own "animate controls" setting is on; otherwise the dimmed bar below stays as the sign. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="runner" Property="Visibility" Value="Visible"/>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="running">
+                                    <Storyboard RepeatBehavior="Forever">
+                                        <DoubleAnimation Storyboard.TargetName="runner"
+                                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                         From="-90" To="900" Duration="0:0:1.8"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="running"/>
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
                         <!-- With no animation part the indicator fills the track; dim it so it reads as "working". -->
                         <Trigger Property="IsIndeterminate" Value="True">
                             <Setter TargetName="PART_Indicator" Property="Opacity" Value="0.45"/>
@@ -654,6 +715,53 @@
         </Style.Triggers>
     </Style>
 
+    <!-- The scrolling part of every list. Windows' own version draws two white hairlines in the
+         corner where the two scroll bars meet (a stray bracket on charcoal); here that corner is
+         empty. The header row keeps its own hidden scroller, which follows the rows sideways. -->
+    <Style x:Key="{x:Static GridView.GridViewScrollViewerStyleKey}" TargetType="ScrollViewer">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="{TemplateBinding Padding}">
+                            <ScrollViewer DockPanel.Dock="Top" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden">
+                                <GridViewHeaderRowPresenter Margin="2,0,2,0"
+                                    Columns="{Binding Path=TemplatedParent.View.Columns, RelativeSource={RelativeSource TemplatedParent}}"
+                                    ColumnHeaderContainerStyle="{Binding Path=TemplatedParent.View.ColumnHeaderContainerStyle, RelativeSource={RelativeSource TemplatedParent}}"
+                                    ColumnHeaderTemplate="{Binding Path=TemplatedParent.View.ColumnHeaderTemplate, RelativeSource={RelativeSource TemplatedParent}}"
+                                    AllowsColumnReorder="{Binding Path=TemplatedParent.View.AllowsColumnReorder, RelativeSource={RelativeSource TemplatedParent}}"
+                                    ColumnHeaderToolTip="{Binding Path=TemplatedParent.View.ColumnHeaderToolTip, RelativeSource={RelativeSource TemplatedParent}}"
+                                    SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                            </ScrollViewer>
+                            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" KeyboardNavigation.DirectionalNavigation="Local"
+                                                    CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                        </DockPanel>
+                        <!-- Only while there are more rows than fit. -->
+                        <Border Height="18" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{StaticResource GlassFade}"
+                                Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                        <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Cursor="Arrow"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                        <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" Cursor="Arrow"
+                                   Maximum="{TemplateBinding ScrollableWidth}" ViewportSize="{TemplateBinding ViewportWidth}"
+                                   Value="{Binding HorizontalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                   Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Lists. Every ListView here has a GridView, so the template keeps GridView's scroll viewer and
          its header row. The theme's own template turns the list white while it is disabled (during an
          extraction, for one); this one only dims it. -->
@@ -662,6 +770,9 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <!-- Digits of one width, so sizes and counts line up down a column and do not shift as they change. -->
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -696,7 +807,7 @@
                 <ControlTemplate TargetType="GridViewColumnHeader">
                     <Grid>
                         <Border Background="Transparent" BorderBrush="{StaticResource GlassLine}" BorderThickness="0,0,0,1">
-                            <ContentPresenter Margin="10,8" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            <ContentPresenter Margin="{DynamicResource HeaderPadding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="Center" RecognizesAccessKey="True"/>
                         </Border>
                         <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="8" Cursor="SizeWE">
@@ -715,12 +826,12 @@
     <Style TargetType="ListViewItem">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListViewItem">
                     <Border x:Name="bd" Background="Transparent" BorderBrush="{StaticResource GlassLine}"
-                            BorderThickness="0,0,0,1" Padding="4,7" SnapsToDevicePixels="True">
+                            BorderThickness="0,0,0,1" Padding="{DynamicResource RowPadding}" SnapsToDevicePixels="True">
                         <GridViewRowPresenter Columns="{TemplateBinding GridView.ColumnCollection}"
                                               Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
                     </Border>
@@ -742,6 +853,8 @@
     <Style TargetType="TabControl">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
+        <!-- The control itself takes no focus mark: Windows' dotted rectangle around the whole area showed in the light theme. -->
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
@@ -751,7 +864,7 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Border Background="{StaticResource Well}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
-                                CornerRadius="18" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14">
+                                CornerRadius="18" Padding="3" HorizontalAlignment="Left" Margin="{DynamicResource TabStripMargin}" SnapsToDevicePixels="True">
                             <StackPanel Orientation="Horizontal" IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
                         </Border>
                         <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>
@@ -766,21 +879,24 @@
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{StaticResource Dim}"/>
         <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
                     <Border x:Name="bd" Background="Transparent" CornerRadius="15" Padding="14,0" MinHeight="28" Margin="0,0,2,0" Cursor="Hand">
-                        <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        <ContentPresenter x:Name="header" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource HoverTint}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{StaticResource SegmentThumb}"/>
                             <Setter Property="Foreground" Value="{StaticResource SegmentThumbInk}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <!-- On the tab's own label only. Set on the tab, the weight was inherited by the
+                                 whole page the tab shows: every line of it came out semi-bold. -->
+                            <Setter TargetName="header" Property="TextElement.FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -795,18 +911,18 @@
     <Style x:Key="NavItem" TargetType="TabItem">
         <Setter Property="DockPanel.Dock" Value="Top"/>
         <Setter Property="Foreground" Value="{StaticResource Dim}"/>
-        <Setter Property="FontSize" Value="13.5"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="16" Height="32" Margin="0,1" Cursor="Hand">
+                    <Border x:Name="bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="16" Height="{DynamicResource NavItemHeight}" Margin="0,1" Cursor="Hand" SnapsToDevicePixels="True">
                         <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
                             <Path x:Name="icon" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                   Stroke="{TemplateBinding Foreground}" StrokeThickness="1.7"
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Width="17" Height="17" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <ContentPresenter ContentSource="Header" Margin="11,0,0,0" VerticalAlignment="Center"/>
+                            <ContentPresenter x:Name="header" ContentSource="Header" Margin="11,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -814,14 +930,12 @@
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
                             <Setter TargetName="bd" Property="Background" Value="{StaticResource Hover}"/>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                        </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{StaticResource Sel}"/>
                             <Setter TargetName="icon" Property="Stroke" Value="{StaticResource Accent}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <!-- On the label only: set on the item, the page it shows inherited it (see the inner tabs). -->
+                            <Setter TargetName="header" Property="TextElement.FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -857,6 +971,91 @@
         </Setter>
     </Style>
 
+    <!-- A drop-down list (the partition picker when flashing a Samsung file): the box of a text
+         field with a chevron, and a list drawn like the menus. Windows' own grey box stood out. -->
+    <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="7" Padding="10,6" Cursor="Hand">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Hover}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <ToggleButton Focusable="False" ClickMode="Press"
+                                      IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="bd" Background="{StaticResource Well}" BorderBrush="{StaticResource GlassLine2}" BorderThickness="1"
+                                            CornerRadius="10" SnapsToDevicePixels="True">
+                                        <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Data="M0,0 L4,4 L8,0"
+                                              Stroke="{StaticResource Dim}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Dim}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter IsHitTestVisible="False" Margin="12,6,30,6" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                          Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"
+                               IsOpen="{TemplateBinding IsDropDownOpen}">
+                            <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Margin="0,4,0,0"
+                                    Background="{StaticResource Raised}" BorderBrush="{StaticResource GlassLine2}" BorderThickness="1"
+                                    CornerRadius="10" Padding="4" SnapsToDevicePixels="True" RenderOptions.ClearTypeHint="Enabled"
+                                    TextElement.Foreground="{StaticResource Text}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Menus (the device bar's restart choices): glass, like the rest. -->
     <Style TargetType="ContextMenu">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
@@ -865,12 +1064,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource GlassLine2}" BorderThickness="1" CornerRadius="12" Padding="6" Margin="8">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.4" Color="#000000"/>
-                        </Border.Effect>
-                        <StackPanel IsItemsHost="True"/>
-                    </Border>
+                    <!-- The shadow comes from an empty sheet behind the menu, so the items' text is not blurred by it. -->
+                    <Grid Margin="8" SnapsToDevicePixels="True">
+                        <Border Background="{StaticResource Raised}" CornerRadius="12">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.4" Color="#000000"/>
+                            </Border.Effect>
+                        </Border>
+                        <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource GlassLine2}" BorderThickness="1" CornerRadius="12" Padding="6"
+                                RenderOptions.ClearTypeHint="Enabled">
+                            <StackPanel IsItemsHost="True"/>
+                        </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -885,7 +1090,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Glass2}"/>
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Hover}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45"/>
@@ -896,15 +1101,34 @@
         </Setter>
     </Style>
 
+    <!-- Tool tips in the theme's own colours (Windows' default is a white box, glaring on charcoal). -->
+    <Style TargetType="ToolTip">
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="HasDropShadow" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource GlassLine2}" BorderThickness="1" CornerRadius="8"
+                            Padding="10,6" SnapsToDevicePixels="True" RenderOptions.ClearTypeHint="Enabled">
+                        <ContentPresenter/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NavRail" TargetType="TabControl">
         <Setter Property="TabStripPlacement" Value="Left"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="ItemContainerStyle" Value="{StaticResource NavItem}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="216"/>
+                            <ColumnDefinition Width="{DynamicResource RailWidth}"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Border Background="{StaticResource Glass}" BorderBrush="{StaticResource GlassLine}" BorderThickness="0,0,1,0">
@@ -924,7 +1148,7 @@
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="bd" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource AccentLine}"
-                                                    BorderThickness="1" CornerRadius="11" Padding="12,8">
+                                                    BorderThickness="1" CornerRadius="10" Padding="12,8" SnapsToDevicePixels="True">
                                                 <DockPanel>
                                                     <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource Accent}"
                                                              Margin="0,0,9,0" VerticalAlignment="Center"/>
@@ -985,8 +1209,8 @@
     <!-- A page with nothing open yet: a dashed frame, a big icon, "drop a file here" and the formats. -->
     <Style x:Key="EmptyFrame" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Glass}"/>
-        <Setter Property="CornerRadius" Value="16"/>
-        <Setter Property="Padding" Value="40,36"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="32,28"/>
     </Style>
     <Style x:Key="EmptyIcon" TargetType="Border">
         <Setter Property="Width" Value="76"/>
@@ -1109,7 +1333,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Window">
                     <Border x:Name="frame" Background="{TemplateBinding Background}"
-                            BorderBrush="{StaticResource GlassLine2}" BorderThickness="1">
+                            BorderBrush="{StaticResource GlassLine2}" BorderThickness="1" SnapsToDevicePixels="True">
                         <DockPanel>
                             <Grid DockPanel.Dock="Top" Height="34" Background="{StaticResource Glass}">
                                 <TextBlock x:Name="caption" Text="{TemplateBinding Title}" Margin="14,0,150,0"

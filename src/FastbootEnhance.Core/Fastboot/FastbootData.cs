@@ -87,7 +87,8 @@ namespace FastbootEnhance.Core.Fastboot
                         break;
 
                     case "current-slot":
-                        current_slot = tmp[2];
+                        // Some older bootloaders say "_a"; fastboot itself drops the underscore.
+                        current_slot = tmp[2].TrimStart('_');
                         break;
 
                     case "is-userspace":
@@ -95,7 +96,7 @@ namespace FastbootEnhance.Core.Fastboot
                         break;
 
                     case "max-download-size":
-                        max_download_size = parseHex(tmp[2]);
+                        max_download_size = parseSize(tmp[2]);
                         break;
 
                     case "snapshot-update-status":
@@ -148,10 +149,25 @@ namespace FastbootEnhance.Core.Fastboot
         static long parseHex(string raw)
         {
             string value = raw.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? raw.Substring(2) : raw;
-            long parsed;
-            if (long.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out parsed))
-                return parsed;
+            // Unsigned: "0xFFFFFFFFFFFFFFFF" is a very large size (some bootloaders say it for
+            // "unknown"), not -1 or another negative number; it is held at the largest long.
+            ulong parsed;
+            if (ulong.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out parsed))
+                return parsed > long.MaxValue ? long.MaxValue : (long)parsed;
             return -1;
+        }
+
+        /// <summary>
+        /// A size as fastboot itself reads max-download-size: hex with "0x", decimal without
+        /// (older bootloaders print "268435456"); a bare number with hex letters is still hex.
+        /// </summary>
+        static long parseSize(string raw)
+        {
+            long parsed;
+            if (!raw.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                && long.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out parsed))
+                return parsed;
+            return parseHex(raw);
         }
     }
 }

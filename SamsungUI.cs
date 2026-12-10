@@ -50,7 +50,7 @@ namespace FastbootEnhance
 
             W.samsung_open.Click += delegate { pickFiles(); };
             W.samsung_open_other.Click += delegate { pickFiles(); };
-            W.samsung_open_folder_pick.Click += delegate { Helper.pathSelect(path => open(new[] { path })); };
+            W.samsung_open_folder_pick.Click += delegate { Helper.pathSelect(path => open(new[] { path }), "samsung"); };
             W.samsung_close.Click += delegate
             {
                 if (!busy)
@@ -113,6 +113,12 @@ namespace FastbootEnhance
             W.samsung_odin.Click += odin;
             W.samsung_odin_main.Click += odin;
             showDriver();
+
+            // The right column fills the page, and scrolls once the window is too short for the
+            // actions card and a usable list above it.
+            Action fitSide = PageFit.Attach(W.samsung_side_scroll, W.samsung_side,
+                () => W.samsung_actions_card.ActualHeight + 12 + 320);
+            W.samsung_actions_card.SizeChanged += delegate { fitSide(); };
         }
 
         /// <summary>Whether Samsung's USB driver is installed, which Download mode needs; read off the UI thread.</summary>
@@ -151,7 +157,7 @@ namespace FastbootEnhance
                 Multiselect = true,
                 Filter = Properties.Resources.samsung_filter + "|*.tar.md5;*.tar;*.zip|" + Properties.Resources.all_files + "|*.*",
             };
-            if (dialog.ShowDialog() == true)
+            if (Helper.showOpen(dialog, "samsung"))
                 open(dialog.FileNames);
         }
 
@@ -160,6 +166,7 @@ namespace FastbootEnhance
             if (busy)
                 return;
             busy = true;
+            Busy.Set(Busy.Job.Samsung, true);
             W.samsung_open_buttons.Visibility = Visibility.Hidden;
             W.samsung_opening.Visibility = Visibility.Visible;
             W.samsung_opening_bar.IsIndeterminate = true;
@@ -208,6 +215,7 @@ namespace FastbootEnhance
                     worker = null;
                     cancel = null;
                     busy = false;
+                    Busy.Set(Busy.Job.Samsung, false);
                     W.samsung_open_buttons.Visibility = Visibility.Visible;
                     W.samsung_opening.Visibility = Visibility.Hidden;
                     W.samsung_opening_bar.IsIndeterminate = false;
@@ -254,23 +262,44 @@ namespace FastbootEnhance
                     }
                     log("unzipping " + e.Name);
                     string part = target + ".part";
-                    using (Stream input = e.Open())
-                    using (FileStream output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
+                    try
                     {
-                        int n;
-                        while ((n = input.Read(buffer, 0, buffer.Length)) > 0)
+                        using (Stream input = e.Open())
+                        using (FileStream output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
                         {
-                            token.ThrowIfCancellationRequested();
-                            output.Write(buffer, 0, n);
-                            done += n;
-                            int percent = (int)(done * 100 / total);
-                            ui(delegate
+                            int n;
+                            int shown = -1;
+                            while ((n = input.Read(buffer, 0, buffer.Length)) > 0)
                             {
-                                W.samsung_opening_bar.IsIndeterminate = false;
-                                W.samsung_opening_bar.Value = percent;
-                                W.samsung_opening_text.Text = string.Format(Properties.Resources.samsung_unzipping, percent);
-                            });
+                                token.ThrowIfCancellationRequested();
+                                output.Write(buffer, 0, n);
+                                done += n;
+                                int percent = (int)(done * 100 / total);
+                                // One update per percent, not one per megabyte read.
+                                if (percent == shown)
+                                    continue;
+                                shown = percent;
+                                ui(delegate
+                                {
+                                    W.samsung_opening_bar.IsIndeterminate = false;
+                                    W.samsung_opening_bar.Value = percent;
+                                    W.samsung_opening_text.Text = string.Format(Properties.Resources.samsung_unzipping, percent);
+                                });
+                            }
                         }
+                    }
+                    catch
+                    {
+                        // Cancelled, the disk filled up or the zip is damaged: gigabytes of a
+                        // half-unpacked tar are not left beside the firmware.
+                        try
+                        {
+                            File.Delete(part);
+                        }
+                        catch (Exception x) when (x is IOException || x is UnauthorizedAccessException)
+                        {
+                        }
+                        throw;
                     }
                     if (File.Exists(target))
                         File.Delete(target);
@@ -556,6 +585,7 @@ namespace FastbootEnhance
         static void setBusy(bool value)
         {
             busy = value;
+            Busy.Set(Busy.Job.Samsung, value);
             foreach (UIElement control in new UIElement[]
             {
                 W.samsung_extract, W.samsung_magisk, W.samsung_check_patched, W.samsung_build_tar, W.samsung_change_folder,

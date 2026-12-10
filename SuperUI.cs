@@ -340,6 +340,7 @@ namespace FastbootEnhance
         static void setBusy(bool value)
         {
             busy = value;
+            Busy.Set(Busy.Job.Super, value);
             W.super_editor.IsEnabled = !value;
             W.super_import.IsEnabled = !value;
             W.super_read_phone.IsEnabled = !value;
@@ -375,7 +376,7 @@ namespace FastbootEnhance
             if (busy)
                 return;
             Microsoft.Win32.OpenFileDialog dialog = new Microsoft.Win32.OpenFileDialog { Filter = ImageFilter };
-            if (dialog.ShowDialog() != true)
+            if (!Helper.showOpen(dialog, "super"))
                 return;
 
             try
@@ -436,7 +437,7 @@ namespace FastbootEnhance
             if (busy)
                 return;
             Microsoft.Win32.OpenFileDialog dialog = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Filter = ImageFilter };
-            if (dialog.ShowDialog() == true)
+            if (Helper.showOpen(dialog, "super_images"))
                 addFiles(dialog.FileNames);
         }
 
@@ -617,6 +618,14 @@ namespace FastbootEnhance
         {
             if (busy)
                 return;
+            // A second fastboot asking the phone its variables mid-flash could break the flash.
+            Busy.Job? fastboot = Busy.Fastboot();
+            if (fastboot != null)
+            {
+                ThemedDialog.Show(string.Format(Properties.Resources.busy_fastboot, Busy.Name(fastboot.Value)), Properties.Resources.nav_super,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
             W.super_read_phone.IsEnabled = false;
             W.super_progress_text.Text = Properties.Resources.super_reading_phone;
 

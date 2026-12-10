@@ -47,6 +47,24 @@ namespace FastbootEnhance
             W.root_flash.Click += delegate { flash(); };
             W.root_boot_once.Click += delegate { bootOnce(); };
             W.root_open_folder.Click += delegate { openFolder(); };
+
+            // The stock image (or the OTA) can be dropped on step 1 instead of picked.
+            W.root_step1.AllowDrop = true;
+            DragEventHandler over = delegate (object sender, DragEventArgs e)
+            {
+                e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) && !busy ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
+            W.root_step1.DragEnter += over;
+            W.root_step1.DragOver += over;
+            W.root_step1.Drop += delegate (object sender, DragEventArgs e)
+            {
+                string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (files == null || files.Length != 1 || busy || !File.Exists(files[0]))
+                    return;
+                e.Handled = true;
+                useImage(files[0]);
+            };
             foreach (var radio in new[] { W.root_tool_magisk, W.root_tool_kernelsu, W.root_tool_apatch })
                 radio.Checked += delegate { toolChanged(); };
             refresh();
@@ -60,6 +78,8 @@ namespace FastbootEnhance
             stockPath = null;
             stock = null;
             partition = null;
+            // Without this the page jumped to step 3 with no image picked, and "Get it back" failed.
+            adbSerial = null;
             patchedPath = null;
             W.root_image_text.Text = "";
             W.root_push_text.Text = "";
@@ -115,9 +135,10 @@ namespace FastbootEnhance
         /// the work throws, done is not run: the error is shown instead, so a failed step is
         /// never reported as a finished one.
         /// </summary>
-        static void run(Action work, Action done)
+        static void run(Action work, Action done, Busy.Job job = Busy.Job.Root)
         {
             busy = true;
+            Busy.Set(job, true);
             refresh();
             Exception failure = null;
             Helper.offloadAndRun(delegate
@@ -134,6 +155,7 @@ namespace FastbootEnhance
             }, delegate
             {
                 busy = false;
+                Busy.Set(job, false);
                 if (failure != null)
                     ThemedDialog.Show(failure.Message, Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
                 else
@@ -146,7 +168,14 @@ namespace FastbootEnhance
 
         static void pick()
         {
-            Helper.fileSelect(new Helper.PathSelectCallback(delegate (string path)
+            Helper.fileSelect(new Helper.PathSelectCallback(useImage), "Boot image or OTA|*.img;*.bin;*.zip|All files|*.*", "root_image");
+        }
+
+        /// <summary>Step 1 with the file at <paramref name="path"/>, picked in the dialog or dropped on the step.</summary>
+        static void useImage(string path)
+        {
+            if (busy)
+                return;
             {
                 RootTool chosen = tool;
                 string error = null, note = null;
@@ -232,7 +261,7 @@ namespace FastbootEnhance
                     W.root_image_text.Text = describe(partition, analysis) + (note != null ? "\n" + note : "");
                     log("stock " + partition + " ready in " + folder + " (from " + path + ")");
                 });
-            }), "Boot image or OTA|*.img;*.bin;*.zip|All files|*.*");
+            }
         }
 
         /// <summary>"init_boot.img · Android 14 · 2024-09 · android14-6.1 · stock".</summary>
@@ -382,8 +411,25 @@ namespace FastbootEnhance
             return null;
         }
 
+        /// <summary>
+        /// The Flash page or the Terminal has fastboot talking to a phone: says so and returns
+        /// true. The patched image is not flashed or booted beside it.
+        /// </summary>
+        static bool fastbootBusyElsewhere()
+        {
+            Busy.Job? other = Busy.Fastboot(Busy.Job.RootFlash);
+            if (other == null)
+                return false;
+            log("not started: fastboot is busy (" + other.Value + ")");
+            ThemedDialog.Show(string.Format(Properties.Resources.busy_fastboot, Busy.Name(other.Value)),
+                Properties.Resources.nav_root, MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+
         static void flash()
         {
+            if (fastbootBusyElsewhere())
+                return;
             string image = patchedPath, target = partition, serial = adbSerial;
             if (!ThemedDialog.ConfirmTyped(string.Format(Properties.Resources.root_confirm_flash, serial, Path.GetFileName(image), target),
                     Properties.Resources.nav_root, target))
@@ -416,16 +462,31 @@ namespace FastbootEnhance
                 }
                 if (Helper.confirm(string.Format(Properties.Resources.root_flashed, target), Properties.Resources.nav_root))
                 {
-                    string output;
-                    Fastboot.Run(fastbootSerial, "reboot", Fastboot.ShortCommand, out output);
+                    // On a worker: a fastboot that does not answer must not freeze the window.
+                    string rebootSerial = fastbootSerial;
+                    Helper.offloadAndRun(delegate
+                    {
+                        try
+                        {
+                            string output;
+                            int? code = Fastboot.Run(rebootSerial, "reboot", Fastboot.ShortCommand, out output);
+                            log("fastboot reboot (" + rebootSerial + ") -> " + code);
+                        }
+                        catch (Exception e)
+                        {
+                            log("fastboot reboot failed: " + e.Message);
+                        }
+                    }, delegate { });
                 }
                 W.root_flash_text.Text = Properties.Resources.root_done;
-            });
+            }, Busy.Job.RootFlash);
         }
 
         /// <summary>"fastboot boot": the patched boot image runs once, from memory, without being written.</summary>
         static void bootOnce()
         {
+            if (fastbootBusyElsewhere())
+                return;
             string image = patchedPath, serial = adbSerial, error = null;
             W.root_flash_text.Text = Properties.Resources.root_waiting_fastboot;
             run(delegate
@@ -445,7 +506,7 @@ namespace FastbootEnhance
             }, delegate
             {
                 W.root_flash_text.Text = error ?? Properties.Resources.root_booted;
-            });
+            }, Busy.Job.RootFlash);
         }
 
         static void openFolder()

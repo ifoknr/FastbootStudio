@@ -11,7 +11,7 @@
         WindowStartupLocation="CenterScreen" Icon="pack://application:,,,/icon.ico"
         Background="{StaticResource SkyBrush}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource UiFont}" FontSize="13"
-        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.TaskbarItemInfo>
         <TaskbarItemInfo x:Name="taskbariteminfo"/>
     </Window.TaskbarItemInfo>
@@ -21,7 +21,7 @@
 
         <!-- The device bar above every page: which phone, in which mode, and the actions that apply to it. -->
         <local:Rail.TopBar>
-            <Border x:Name="device_bar" Height="48" Margin="12,12,12,0" CornerRadius="24" TextElement.Foreground="{StaticResource Text}" Background="{StaticResource Glass}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" Padding="8,0,6,0">
+            <Border x:Name="device_bar" Height="{DynamicResource BarHeight}" Margin="12,12,12,0" CornerRadius="{DynamicResource BarCornerRadius}" TextElement.Foreground="{StaticResource Text}" Background="{StaticResource Glass}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" Padding="8,0,6,0">
                 <DockPanel VerticalAlignment="Center">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <!-- Quick action: open an image, back up, open a payload, from any page. -->
@@ -78,7 +78,7 @@
 
         <!-- The status bar: how many phones fastboot sees, the last command, the tools' versions. -->
         <local:Rail.BottomBar>
-            <Border x:Name="status_bar" Height="26" TextElement.Foreground="{StaticResource Text}" Background="Transparent" BorderBrush="{StaticResource GlassLine}" BorderThickness="0,1,0,0" Padding="16,0">
+            <Border x:Name="status_bar" Height="{DynamicResource StatusHeight}" TextElement.Foreground="{StaticResource Text}" Background="Transparent" BorderBrush="{StaticResource GlassLine}" BorderThickness="0,1,0,0" Padding="16,0">
                 <DockPanel VerticalAlignment="Center">
                     <TextBlock x:Name="status_tools" DockPanel.Dock="Right" Style="{StaticResource StatusText}" FlowDirection="LeftToRight" FontFamily="{StaticResource Mono}"/>
                     <TextBlock x:Name="status_devices" Style="{StaticResource StatusText}"/>
@@ -118,7 +118,7 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,20,28,16">
+                <Grid Grid.Row="1" Margin="{DynamicResource PageMargin}">
 
                     <!-- Device picker -->
                     <Border x:Name="fastboot_devices_page" Style="{StaticResource Card}">
@@ -158,7 +158,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="18"/>
+                                        <ColumnDefinition Width="12"/>
                                         <ColumnDefinition Width="380"/>
                                     </Grid.ColumnDefinitions>
 
@@ -176,14 +176,18 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <StackPanel Grid.Column="2">
-                                        <Border x:Name="fastboot_action_bar" Style="{StaticResource Card}" Margin="0,0,0,18">
+                                    <!-- The cards of this column scroll when the window is too short for them; a card is never cut by the window edge. -->
+                                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <StackPanel>
+                                        <Border x:Name="fastboot_action_bar" Style="{StaticResource Card}" Margin="0,0,0,12">
                                             <StackPanel>
                                                 <TextBlock Style="{StaticResource CardTitle}" Text="{x:Static props:Resources.quick_actions}"/>
                                                 <UniformGrid Columns="2">
                                                     <UniformGrid.Resources>
                                                         <!-- Longer labels (Arabic) wrap instead of being cut off. -->
                                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                            <!-- Room above and below a label on two lines; a one-line label keeps the usual height. -->
+                                                            <Setter Property="Padding" Value="10,4"/>
                                                             <Setter Property="ContentTemplate">
                                                                 <Setter.Value>
                                                                     <DataTemplate>
@@ -193,10 +197,10 @@
                                                             </Setter>
                                                         </Style>
                                                     </UniformGrid.Resources>
-                                                    <Button x:Name="fastboot_reboot_d" Margin="0,0,6,8" Content="{x:Static props:Resources.fastboot_reboot_fastbootd}"/>
-                                                    <Button x:Name="fastboot_ab_switch" Margin="6,0,0,8" Content="{x:Static props:Resources.fastboot_setactive_b}"/>
-                                                    <Button x:Name="fastboot_reboot_system" Margin="0,0,6,8" Content="{x:Static props:Resources.fastboot_reboot_system}"/>
-                                                    <Button x:Name="fastboot_reboot_recovery" Margin="6,0,0,8" Content="{x:Static props:Resources.fastboot_reboot_recovery}"/>
+                                                    <Button x:Name="fastboot_reboot_d" Margin="0,0,6,6" Content="{x:Static props:Resources.fastboot_reboot_fastbootd}"/>
+                                                    <Button x:Name="fastboot_ab_switch" Margin="6,0,0,6" Content="{x:Static props:Resources.fastboot_setactive_b}"/>
+                                                    <Button x:Name="fastboot_reboot_system" Margin="0,0,6,6" Content="{x:Static props:Resources.fastboot_reboot_system}"/>
+                                                    <Button x:Name="fastboot_reboot_recovery" Margin="6,0,0,6" Content="{x:Static props:Resources.fastboot_reboot_recovery}"/>
                                                 </UniformGrid>
                                                 <Button x:Name="fastboot_cancel_update" Style="{StaticResource WarnButton}" Visibility="Collapsed"
                                                         Content="{x:Static props:Resources.fastboot_cancel_update}"/>
@@ -213,7 +217,7 @@
                                                         <DataTemplate>
                                                             <Grid Margin="0,0,0,10">
                                                                 <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="18"/>
+                                                                    <ColumnDefinition Width="12"/>
                                                                     <ColumnDefinition Width="*"/>
                                                                 </Grid.ColumnDefinitions>
                                                                 <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Top" Margin="0,5,0,0"/>
@@ -225,6 +229,7 @@
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
+                                    </ScrollViewer>
                                 </Grid>
                             </TabItem>
 
@@ -232,7 +237,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="18"/>
+                                        <ColumnDefinition Width="12"/>
                                         <ColumnDefinition Width="240"/>
                                     </Grid.ColumnDefinitions>
 
@@ -258,7 +263,9 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <StackPanel Grid.Column="2">
+                                    <!-- The cards of this column scroll when the window is too short for them; a card is never cut by the window edge. -->
+                                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <StackPanel>
                                     <Border x:Name="fastboot_single_part_op" Style="{StaticResource Card}" VerticalAlignment="Top">
                                         <StackPanel>
                                             <TextBlock Style="{StaticResource CardTitle}" Text="{x:Static props:Resources.partition_actions}"/>
@@ -271,7 +278,7 @@
                                     </Border>
 
                                     <!-- How super is shared out; fastbootd only lists logical partitions. -->
-                                    <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                                         <StackPanel>
                                             <TextBlock Style="{StaticResource CardTitle}" Text="{x:Static props:Resources.super_space_title}"/>
                                             <ProgressBar x:Name="fastboot_super_bar" Height="8" Margin="0,0,0,10" Maximum="100"/>
@@ -279,13 +286,14 @@
                                         </StackPanel>
                                     </Border>
                                     </StackPanel>
+                                    </ScrollViewer>
                                 </Grid>
                             </TabItem>
                         </TabControl>
                     </Grid>
                 </Grid>
 
-                <ProgressBar x:Name="fastboot_progress_bar" Grid.Row="2" Margin="28,0,28,16" Visibility="Hidden"/>
+                <ProgressBar x:Name="fastboot_progress_bar" Grid.Row="2" Margin="24,0,24,12" Visibility="Hidden"/>
             </Grid>
         </TabItem>
         <TabItem x:Name="phone_tab" Header="{x:Static props:Resources.nav_phone}" Tag="{StaticResource IconPhoneInfo}">
@@ -313,7 +321,7 @@
                 </Border>
 
                 <!-- No phone in Android yet -->
-                <Border x:Name="phone_empty" Grid.Row="1" Margin="28,18,28,18" Style="{StaticResource Card}">
+                <Border x:Name="phone_empty" Grid.Row="1" Margin="{DynamicResource PageMargin}" Style="{StaticResource Card}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
                         <Path Data="{StaticResource IconPhoneInfo}" Stroke="{StaticResource Faint}" StrokeThickness="1.6" Width="34" Height="34"
                               Stretch="Uniform" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,0,14"/>
@@ -327,16 +335,16 @@
                 <!-- The phone: the page scrolls as a whole, so every backup is in the table on a small screen too -->
                 <ScrollViewer x:Name="phone_page" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                     <!-- Three cards side by side on a wide window; on a narrower one the Companion goes under the other two (PhoneUI.layout). -->
-                    <Grid x:Name="phone_grid" Margin="28,18,28,18">
+                    <Grid x:Name="phone_grid" Margin="{DynamicResource PageMargin}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="16"/>
+                            <RowDefinition Height="12"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition x:Name="phone_gap_column" Width="16"/>
                             <ColumnDefinition x:Name="phone_third_column" Width="*"/>
@@ -524,21 +532,25 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,16,28,20">
+                <!-- The page scrolls when the window is too small for its cards (PageFit gives the
+                     body its height); before, the live log was squeezed until it was cut off. -->
+                <ScrollViewer x:Name="flash_scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                <Grid x:Name="flash_body" Margin="{DynamicResource PageMargin}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="16"/>
+                        <RowDefinition Height="12"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <!-- The result, in place of a pop-up: how many partitions were written, in how long. -->
                     <Border x:Name="flash_result" Style="{StaticResource Card}" Background="{StaticResource OkSoft}" BorderBrush="{StaticResource OkLine}"
-                            Padding="16,12" Margin="0,0,0,16" Visibility="Collapsed">
+                            Padding="16,12" Margin="0,0,0,12" Visibility="Collapsed">
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="flash_result_log" Style="{StaticResource GhostButton}" MinHeight="32" Margin="0,0,8,0" Content="{x:Static props:Resources.flash_result_log}"/>
-                                <Button x:Name="flash_result_reboot" Style="{StaticResource AccentButton}" MinHeight="32" Content="{x:Static props:Resources.flash_result_reboot}"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button x:Name="flash_result_log" Style="{StaticResource GhostButton}" MinHeight="30" Margin="0,0,8,0" Content="{x:Static props:Resources.flash_result_log}"/>
+                                <Button x:Name="flash_result_reboot" Style="{StaticResource AccentButton}" MinHeight="30" Content="{x:Static props:Resources.flash_result_reboot}"/>
                             </StackPanel>
                             <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="10" Background="{StaticResource OkSoft}" BorderBrush="{StaticResource OkLine}" BorderThickness="1" Margin="0,0,14,0">
                                 <Path FlowDirection="LeftToRight" Data="M5,12.5 L10,17.5 L19.5,7" Stroke="{StaticResource Ok}" StrokeThickness="2.4" Width="16" Height="16" Stretch="Uniform"
@@ -597,18 +609,22 @@
 
                     <Grid Grid.Row="3">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
-                            <ColumnDefinition Width="0.85*" MinWidth="300"/>
+                            <ColumnDefinition Width="1.25*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*" MinWidth="290"/>
                         </Grid.ColumnDefinitions>
 
                         <Border Style="{StaticResource Card}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="{x:Static props:Resources.payload_partitions}"/>
-                                <ListView x:Name="flash_queue" local:ColumnFill.Column="2" local:ColumnFill.MinWidth="60">
+                                <!-- The progress column takes the width left over and steps aside in a narrow
+                                     window (the State column says the same in words), so the table never
+                                     scrolls sideways or cuts its headings. -->
+                                <ListView x:Name="flash_queue" local:ColumnFill.Column="2" local:ColumnFill.MinWidth="56" local:ColumnFill.HideWhenNarrow="True"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListView.View>
                                         <GridView>
-                                            <GridViewColumn Header="{x:Static props:Resources.column_partition}" Width="150">
+                                            <GridViewColumn Header="{x:Static props:Resources.column_partition}" Width="146">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Horizontal">
@@ -622,7 +638,7 @@
                                                     </DataTemplate>
                                                 </GridViewColumn.CellTemplate>
                                             </GridViewColumn>
-                                            <GridViewColumn Header="{x:Static props:Resources.column_size}" Width="85" DisplayMemberBinding="{Binding Size}"/>
+                                            <GridViewColumn Header="{x:Static props:Resources.column_size}" Width="80" DisplayMemberBinding="{Binding Size}"/>
                                             <GridViewColumn Header="{x:Static props:Resources.column_progress}" Width="115">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
@@ -630,7 +646,7 @@
                                                     </DataTemplate>
                                                 </GridViewColumn.CellTemplate>
                                             </GridViewColumn>
-                                            <GridViewColumn Header="{x:Static props:Resources.column_state}" Width="120">
+                                            <GridViewColumn Header="{x:Static props:Resources.column_state}" Width="112">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Horizontal">
@@ -652,12 +668,12 @@
                         <Grid Grid.Column="2">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="16"/>
+                                <RowDefinition Height="12"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <Button x:Name="fastboot_flash_payload" Style="{StaticResource AccentButton}" MinHeight="42" Margin="0,0,0,14"
+                                    <Button x:Name="fastboot_flash_payload" Style="{StaticResource AccentButton}" MinHeight="38" Margin="0,0,0,14"
                                             Content="{x:Static props:Resources.fastboot_flash_payload}"/>
                                     <CheckBox x:Name="ignore_unknown_part" Margin="0,0,0,10" Content="{x:Static props:Resources.fastboot_ignore_unknown}"/>
                                     <CheckBox x:Name="flash_both_slots" Margin="0,0,0,4" Content="{x:Static props:Resources.flash_both_slots}"/>
@@ -672,12 +688,13 @@
                                                ToolTip="{x:Static props:Resources.flash_note_verify}"/>
                                     <TextBox FlowDirection="LeftToRight" x:Name="flash_log" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"
                                              FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Dim}"
-                                             TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
                                 </DockPanel>
                             </Border>
                         </Grid>
                     </Grid>
                 </Grid>
+                </ScrollViewer>
             </Grid>
         </TabItem>
         <TabItem x:Name="backup_tab" Header="{x:Static props:Resources.nav_backup}" Tag="{StaticResource IconBackup}">
@@ -696,14 +713,14 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,16,28,20">
+                <Grid Grid.Row="1" Margin="{DynamicResource PageMargin}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <!-- Device over adb -->
-                    <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,0,14">
+                    <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -792,7 +809,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="12"/>
                                     <ColumnDefinition Width="240"/>
                                 </Grid.ColumnDefinitions>
 
@@ -840,7 +857,9 @@
                                     </DockPanel>
                                 </Border>
 
-                                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                                <!-- Scrolls in a short window; before, the foot of the card was cut off. -->
+                                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static props:Resources.backup_save_to}"/>
                                         <DockPanel Margin="0,0,0,14">
@@ -860,6 +879,7 @@
                                         <TextBlock Style="{StaticResource Note}" Text="{x:Static props:Resources.backup_note}"/>
                                     </StackPanel>
                                 </Border>
+                                </ScrollViewer>
                             </Grid>
                         </TabItem>
 
@@ -868,7 +888,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="12"/>
                                     <ColumnDefinition Width="240"/>
                                 </Grid.ColumnDefinitions>
 
@@ -920,7 +940,9 @@
                                     </DockPanel>
                                 </Border>
 
-                                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                                <!-- Scrolls in a short window; before, the foot of the card was cut off. -->
+                                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static props:Resources.backup_save_to}"/>
                                         <DockPanel Margin="0,0,0,14">
@@ -937,6 +959,7 @@
                                         <TextBlock Style="{StaticResource Note}" Text="{x:Static props:Resources.files_note}"/>
                                     </StackPanel>
                                 </Border>
+                                </ScrollViewer>
                             </Grid>
                         </TabItem>
                     </TabControl>
@@ -964,14 +987,14 @@
                 </Border>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <Grid Margin="28,16,28,20">
+                    <Grid Margin="{DynamicResource PageMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="300"/>
                         </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <Border x:Name="root_step1" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,10">
+                        <Border x:Name="root_step1" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <Border x:Name="root_step1_no" Style="{StaticResource StepNo}">
@@ -998,7 +1021,7 @@
                                 </DockPanel>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="root_step2" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,10">
+                        <Border x:Name="root_step2" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <Border x:Name="root_step2_no" Style="{StaticResource StepNo}">
@@ -1020,7 +1043,7 @@
                                 </DockPanel>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="root_step3" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,10">
+                        <Border x:Name="root_step3" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <Border x:Name="root_step3_no" Style="{StaticResource StepNo}">
@@ -1042,7 +1065,7 @@
                                 </DockPanel>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="root_step4" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,10">
+                        <Border x:Name="root_step4" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <Border x:Name="root_step4_no" Style="{StaticResource StepNo}">
@@ -1109,7 +1132,7 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,20,28,20">
+                <Grid Grid.Row="1" Margin="{DynamicResource PageMargin}">
                     <Grid x:Name="payload_before_load" AllowDrop="True" Background="Transparent">
                         <Grid Width="560" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Rectangle RadiusX="16" RadiusY="16" Stroke="{StaticResource GlassLine2}" StrokeThickness="1.5" StrokeDashArray="5 4" Fill="{StaticResource Glass}"/>
@@ -1126,7 +1149,7 @@
                                     <Border Style="{StaticResource FormatChip}"><TextBlock Text=".zip (OTA)"/></Border>
                                 </WrapPanel>
                                 <Grid HorizontalAlignment="Center">
-                                    <Button x:Name="payload_load_btn" Style="{StaticResource AccentButton}" MinWidth="180" MinHeight="40"
+                                    <Button x:Name="payload_load_btn" Style="{StaticResource AccentButton}" MinWidth="180" MinHeight="36"
                                             Content="{x:Static props:Resources.payload_browse}"/>
                                     <ProgressBar x:Name="payload_opening" Width="260" IsIndeterminate="True" Visibility="Hidden" VerticalAlignment="Center"/>
                                 </Grid>
@@ -1153,7 +1176,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="18"/>
+                                        <ColumnDefinition Width="12"/>
                                         <ColumnDefinition Width="250"/>
                                     </Grid.ColumnDefinitions>
 
@@ -1188,9 +1211,11 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                                    <!-- Scrolls in a short window; before, the foot of the card was cut off. -->
+                                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                                         <StackPanel>
-                                            <Button x:Name="payload_extract" Style="{StaticResource AccentButton}" MinHeight="40" Margin="0,0,0,18"
+                                            <Button x:Name="payload_extract" Style="{StaticResource AccentButton}" MinHeight="36" Margin="0,0,0,18"
                                                     Content="{x:Static props:Resources.payload_extract_image}"/>
                                             <Border x:Name="payload_extract_options">
                                                 <StackPanel>
@@ -1202,6 +1227,7 @@
                                             </Border>
                                         </StackPanel>
                                     </Border>
+                                    </ScrollViewer>
                                 </Grid>
                             </TabItem>
 
@@ -1244,7 +1270,7 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,20,28,20">
+                <Grid Grid.Row="1" Margin="{DynamicResource PageMargin}">
                     <!-- Nothing open: drop zone -->
                     <Grid x:Name="images_empty" AllowDrop="True" Background="Transparent">
                         <Grid Width="600" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -1266,7 +1292,7 @@
                                     <Border Style="{StaticResource FormatChip}"><TextBlock Text=".zip"/></Border>
                                 </WrapPanel>
                                 <Grid HorizontalAlignment="Center">
-                                    <Button x:Name="images_open" Style="{StaticResource AccentButton}" MinWidth="180" MinHeight="40"
+                                    <Button x:Name="images_open" Style="{StaticResource AccentButton}" MinWidth="180" MinHeight="36"
                                             Content="{x:Static props:Resources.images_open}"/>
                                     <ProgressBar x:Name="images_opening" Width="260" IsIndeterminate="True" Visibility="Hidden" VerticalAlignment="Center"/>
                                 </Grid>
@@ -1278,7 +1304,7 @@
                     <Grid x:Name="images_loaded" Visibility="Collapsed" AllowDrop="True">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="250"/>
                         </Grid.ColumnDefinitions>
 
@@ -1351,7 +1377,9 @@
                             </TabItem>
                         </TabControl>
 
-                        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <!-- Scrolls in a short window; before, the foot of the card was cut off. -->
+                        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static props:Resources.backup_save_to}"/>
                                 <DockPanel Margin="0,0,0,14">
@@ -1384,6 +1412,7 @@
                                 <TextBlock x:Name="images_note" Style="{StaticResource Note}"/>
                             </StackPanel>
                         </Border>
+                        </ScrollViewer>
                     </Grid>
                 </Grid>
             </Grid>
@@ -1409,17 +1438,17 @@
                 </Border>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid Margin="28,20,28,20">
+                <Grid Margin="{DynamicResource PageMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="290"/>
                     </Grid.ColumnDefinitions>
 
                     <Grid x:Name="super_editor">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="16"/>
+                            <RowDefinition Height="12"/>
                             <RowDefinition Height="*" MinHeight="260"/>
                         </Grid.RowDefinitions>
 
@@ -1554,7 +1583,7 @@
                                 <TextBlock x:Name="super_problems" Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
                             </Border>
 
-                            <Button x:Name="super_build" Style="{StaticResource AccentButton}" MinHeight="40" Margin="0,0,0,8"
+                            <Button x:Name="super_build" Style="{StaticResource AccentButton}" MinHeight="36" Margin="0,0,0,8"
                                     Content="{x:Static props:Resources.super_build}"/>
                             <Button x:Name="super_cancel" Style="{StaticResource DangerButton}" Margin="0,0,0,8" Visibility="Collapsed"
                                     Content="{x:Static props:Resources.backup_cancel}"/>
@@ -1596,7 +1625,7 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,20,28,20">
+                <Grid Grid.Row="1" Margin="{DynamicResource PageMargin}">
                     <!-- Nothing open -->
                     <Grid x:Name="samsung_empty" AllowDrop="True" Background="Transparent">
                         <Grid Width="620" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -1619,9 +1648,9 @@
                                 </WrapPanel>
                                 <Grid HorizontalAlignment="Center">
                                     <StackPanel x:Name="samsung_open_buttons" Orientation="Horizontal">
-                                        <Button x:Name="samsung_open" Style="{StaticResource AccentButton}" MinWidth="170" MinHeight="40" Margin="0,0,10,0"
+                                        <Button x:Name="samsung_open" Style="{StaticResource AccentButton}" MinWidth="170" MinHeight="36" Margin="0,0,10,0"
                                                 Content="{x:Static props:Resources.samsung_open}"/>
-                                        <Button x:Name="samsung_open_folder_pick" MinWidth="150" MinHeight="40"
+                                        <Button x:Name="samsung_open_folder_pick" MinWidth="150" MinHeight="36"
                                                 Content="{x:Static props:Resources.samsung_open_folder}"/>
                                     </StackPanel>
                                     <StackPanel x:Name="samsung_opening" Visibility="Hidden" VerticalAlignment="Center">
@@ -1648,7 +1677,7 @@
                     <Grid x:Name="samsung_loaded" Visibility="Collapsed" AllowDrop="True">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -1690,17 +1719,20 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,5">
-                                                        <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Padding="8,2" Margin="0,0,10,0" MinWidth="86" VerticalAlignment="Center">
+                                                        <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Padding="8,2" Margin="0,0,10,0" MinWidth="82" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Part}" FontWeight="SemiBold" FontSize="12" FlowDirection="LeftToRight" HorizontalAlignment="Center"/>
                                                         </Border>
                                                         <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding State}" Foreground="{Binding StateBrush}" FontSize="11.5"/>
                                                         </Border>
-                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Foreground="{StaticResource Dim}" Margin="8,0,0,0" MinWidth="64"
-                                                                   TextAlignment="Right" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" FontFamily="{StaticResource Mono}" FontSize="12.5"
-                                                                   Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight"
-                                                                   VerticalAlignment="Center"/>
+                                                        <!-- The size sits under the name, so the name has the row's free width
+                                                             (it was cut to "AP_S918BX…" beside the size). -->
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" FontFamily="{StaticResource Mono}" FontSize="12.5"
+                                                                       Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight"/>
+                                                            <TextBlock Text="{Binding Size}" Foreground="{StaticResource Dim}" FontSize="11.5" Margin="0,1,0,0"
+                                                                       FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                                        </StackPanel>
                                                     </DockPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -1756,7 +1788,16 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <!-- The list of what is inside and the actions under it. In a short window the
+                             column scrolls (PageFit); before, the list was squeezed to nothing. -->
+                        <ScrollViewer x:Name="samsung_side_scroll" Grid.Column="2" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <Grid x:Name="samsung_side">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource Card}" Padding="14,16">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                                     <TextBlock x:Name="samsung_selected_count" DockPanel.Dock="Right" Foreground="{StaticResource Faint}" FontSize="11.5" VerticalAlignment="Center"/>
@@ -1766,7 +1807,8 @@
                                     <Button x:Name="samsung_select_boot" Margin="0,0,8,0" Padding="10,4" Content="{x:Static props:Resources.samsung_select_boot}"/>
                                     <Button x:Name="samsung_select_none" Style="{StaticResource GhostButton}" Padding="10,4" Content="{x:Static props:Resources.backup_select_none}"/>
                                 </WrapPanel>
-                                <ListView x:Name="samsung_entries" SelectionMode="Single" local:ColumnFill.Column="2" local:ColumnFill.MinWidth="110">
+                                <ListView x:Name="samsung_entries" SelectionMode="Single" local:ColumnFill.Column="2" local:ColumnFill.MinWidth="80"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListView.View>
                                         <GridView>
                                             <GridViewColumn Width="34">
@@ -1776,29 +1818,28 @@
                                                     </DataTemplate>
                                                 </GridViewColumn.CellTemplate>
                                             </GridViewColumn>
-                                            <GridViewColumn Header="{x:Static props:Resources.samsung_column_from}" Width="52" DisplayMemberBinding="{Binding Part}"/>
+                                            <GridViewColumn Header="{x:Static props:Resources.samsung_column_from}" Width="46" DisplayMemberBinding="{Binding Part}"/>
                                             <GridViewColumn Header="{x:Static props:Resources.samsung_column_file}" Width="160">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Mono}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                                        <!-- The state ("Saved", a percentage) sits at the end of the name's own cell and
+                                                             takes room only while there is one; as a column of its own it left an
+                                                             empty strip and the names were cut for it. -->
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Foreground="{Binding StateBrush}" Margin="8,0,0,0"/>
+                                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" FontFamily="{StaticResource Mono}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
                                                     </DataTemplate>
                                                 </GridViewColumn.CellTemplate>
                                             </GridViewColumn>
-                                            <GridViewColumn Header="{x:Static props:Resources.column_size}" Width="76" DisplayMemberBinding="{Binding Size}"/>
-                                            <GridViewColumn Width="70">
-                                                <GridViewColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding State}" Foreground="{Binding StateBrush}" TextTrimming="CharacterEllipsis"/>
-                                                    </DataTemplate>
-                                                </GridViewColumn.CellTemplate>
-                                            </GridViewColumn>
+                                            <GridViewColumn Header="{x:Static props:Resources.column_size}" Width="72" DisplayMemberBinding="{Binding Size}"/>
                                         </GridView>
                                     </ListView.View>
                                 </ListView>
                             </DockPanel>
                         </Border>
 
-                        <Border Grid.Column="2" Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <Border x:Name="samsung_actions_card" Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <Button x:Name="samsung_change_folder" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="10,4"
@@ -1809,13 +1850,13 @@
                                                Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 </DockPanel>
                                 <!-- One main action: a phone in Download mode, its PIT and model read, then the flash checked against them. -->
-                                <Button x:Name="samsung_odin_main" Style="{StaticResource AccentButton}" MinHeight="42" Margin="0,0,0,10"
+                                <Button x:Name="samsung_odin_main" Style="{StaticResource AccentButton}" MinHeight="38" Margin="0,0,0,10"
                                         Content="{x:Static props:Resources.samsung_odin_button}" ToolTip="{x:Static props:Resources.samsung_odin_tip}"/>
                                 <UniformGrid Columns="2" Margin="0,0,0,8">
-                                    <Button x:Name="samsung_extract" Margin="0,0,4,4" Content="{x:Static props:Resources.samsung_extract}"/>
-                                    <Button x:Name="samsung_magisk" Margin="4,0,0,4" Content="{x:Static props:Resources.samsung_magisk}"/>
-                                    <Button x:Name="samsung_build_tar" Margin="0,4,4,0" Content="{x:Static props:Resources.samsung_build_tar}"/>
-                                    <Button x:Name="samsung_check_patched" Style="{StaticResource GhostButton}" Margin="4,4,0,0" Content="{x:Static props:Resources.samsung_check_patched}"/>
+                                    <Button x:Name="samsung_extract" Margin="0,0,4,4" Padding="12,7" ContentTemplate="{StaticResource WrapLabel}" Content="{x:Static props:Resources.samsung_extract}"/>
+                                    <Button x:Name="samsung_magisk" Margin="4,0,0,4" Padding="12,7" ContentTemplate="{StaticResource WrapLabel}" Content="{x:Static props:Resources.samsung_magisk}"/>
+                                    <Button x:Name="samsung_build_tar" Margin="0,4,4,0" Padding="12,7" ContentTemplate="{StaticResource WrapLabel}" Content="{x:Static props:Resources.samsung_build_tar}"/>
+                                    <Button x:Name="samsung_check_patched" Style="{StaticResource GhostButton}" Margin="4,4,0,0" Padding="12,7" ContentTemplate="{StaticResource WrapLabel}" Content="{x:Static props:Resources.samsung_check_patched}"/>
                                 </UniformGrid>
                                 <Button x:Name="samsung_open_out" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
                                         Content="{x:Static props:Resources.backup_open_folder}"/>
@@ -1828,6 +1869,8 @@
                                            ToolTip="{x:Static props:Resources.samsung_note}"/>
                             </StackPanel>
                         </Border>
+                        </Grid>
+                        </ScrollViewer>
                     </Grid>
                 </Grid>
             </Grid>
@@ -1853,7 +1896,7 @@
                     </DockPanel>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="28,16,28,18">
+                <Grid Grid.Row="1" Margin="{DynamicResource PageMargin}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
@@ -1893,6 +1936,9 @@
                 <Border Style="{StaticResource PageHeader}">
                     <DockPanel LastChildFill="True">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Opens the find bar over the log (also Ctrl+F, and on the log's right-click menu). -->
+                            <Button x:Name="log_find" Style="{StaticResource GhostButton}" Margin="0,0,10,0" Content="{x:Static props:Resources.logs_find}"
+                                    ToolTip="Ctrl+F"/>
                             <Button x:Name="log_copy" Margin="0,0,10,0" Content="{x:Static props:Resources.logs_copy}"/>
                             <Button x:Name="log_open_folder" Style="{StaticResource GhostButton}" Margin="0,0,10,0"
                                     Content="{x:Static props:Resources.logs_open_folder}" ToolTip="{x:Static props:Resources.logs_file_note}"/>
@@ -1905,7 +1951,7 @@
                     </DockPanel>
                 </Border>
 
-                <Border Grid.Row="1" Margin="28,20,28,20" Style="{StaticResource Card}" Background="{StaticResource Well}" BorderThickness="1">
+                <Border Grid.Row="1" Margin="{DynamicResource PageMargin}" Style="{StaticResource Card}" Background="{StaticResource Well}" BorderThickness="1">
                     <TextBox FlowDirection="LeftToRight" x:Name="log_text" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"
                              FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Dim}"
                              TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
@@ -1915,19 +1961,19 @@
         <!-- Settings and About sit at the foot of the rail (the items host is a DockPanel). -->
         <TabItem x:Name="about_tab" DockPanel.Dock="Bottom" Header="{x:Static props:Resources.about}" Tag="{StaticResource IconAbout}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid Margin="28,22,28,24">
+                <Grid Margin="{DynamicResource PageMargin}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*"/>
-                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- The hero: the app, what it does, its version. -->
-                    <Border Grid.ColumnSpan="3" Style="{StaticResource Card}" Background="{StaticResource Glass2}" BorderBrush="{StaticResource GlassLine2}" Padding="26,24" Margin="0,0,0,16">
+                    <Border Grid.ColumnSpan="3" Style="{StaticResource Card}" Background="{StaticResource Glass2}" BorderBrush="{StaticResource GlassLine2}" Padding="26,24" Margin="0,0,0,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -2005,7 +2051,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Margin="0,0,0,10" Text="{x:Static props:Resources.about_inside}"/>
                                 <Grid>
@@ -2051,10 +2097,10 @@
                 </Border>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <Grid Margin="28,16,28,24">
+                    <Grid Margin="{DynamicResource PageMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -2072,6 +2118,11 @@
                                 <TextBlock Style="{StaticResource Note}" FontSize="11.5" TextWrapping="Wrap" Text="{x:Static props:Resources.text_size_note}"/>
                                 <Border Style="{StaticResource SegmentTrack}" Margin="0,8,0,14"><WrapPanel x:Name="text_size_buttons"/></Border>
 
+                                <!-- Comfortable or compact (Density.cs): applies at once, like the text size. -->
+                                <TextBlock FontWeight="SemiBold" Text="{x:Static props:Resources.density}"/>
+                                <TextBlock Style="{StaticResource Note}" FontSize="11.5" TextWrapping="Wrap" Text="{x:Static props:Resources.density_note}"/>
+                                <Border Style="{StaticResource SegmentTrack}" Margin="0,8,0,14"><WrapPanel x:Name="density_buttons"/></Border>
+
                                 <CheckBox x:Name="backdrop" Style="{StaticResource ToggleSwitch}" Margin="0,0,0,2" Content="{x:Static props:Resources.settings_backdrop}"/>
                                 <TextBlock Style="{StaticResource Note}" FontSize="11.5" Margin="50,0,0,14" TextWrapping="Wrap" Text="{x:Static props:Resources.settings_backdrop_note}"/>
 
@@ -2080,7 +2131,7 @@
                                 <TextBlock Style="{StaticResource Note}" FontSize="11.5" TextWrapping="Wrap" Text="{x:Static props:Resources.rendering_note}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,16,0,0">
+                        <Border Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="{x:Static props:Resources.settings_shortcuts}"/>
                                 <Grid FlowDirection="LeftToRight">
@@ -2114,10 +2165,10 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
-                                        <Button x:Name="update_check_now" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="32" Margin="12,0,0,0"
+                                        <Button x:Name="update_check_now" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="30" Margin="12,0,0,0"
                                                 VerticalAlignment="Center" Content="{x:Static props:Resources.update_check_now}"/>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Style="{StaticResource CardTitle}" Margin="0" Text="{x:Static props:Resources.update_section}"/>
@@ -2131,13 +2182,13 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource CardTitle}" Margin="0,0,0,4" Text="{x:Static props:Resources.driver_section}"/>
                                     <TextBlock Style="{StaticResource Note}" FontSize="11.5" Margin="0,0,0,12" TextWrapping="Wrap"
                                                Text="{x:Static props:Resources.driver_section_note}"/>
                                     <DockPanel Margin="0,0,0,10">
-                                        <Button x:Name="settings_google_driver" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="32" Margin="12,0,0,0"
+                                        <Button x:Name="settings_google_driver" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="30" Margin="12,0,0,0"
                                                 VerticalAlignment="Center" Content="{x:Static props:Resources.driver_install}"/>
                                         <Ellipse x:Name="settings_google_driver_dot" DockPanel.Dock="Left" Width="9" Height="9" Fill="{StaticResource Faint}" Margin="0,0,12,0" VerticalAlignment="Center"/>
                                         <StackPanel VerticalAlignment="Center">
@@ -2146,7 +2197,7 @@
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel>
-                                        <Button x:Name="settings_samsung_driver" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="32" Margin="12,0,0,0"
+                                        <Button x:Name="settings_samsung_driver" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="30" Margin="12,0,0,0"
                                                 VerticalAlignment="Center" Content="{x:Static props:Resources.driver_install}"/>
                                         <Ellipse x:Name="settings_samsung_driver_dot" DockPanel.Dock="Left" Width="9" Height="9" Fill="{StaticResource Faint}" Margin="0,0,12,0" VerticalAlignment="Center"/>
                                         <StackPanel VerticalAlignment="Center">
@@ -2157,7 +2208,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource CardTitle}" Margin="0,0,0,12" Text="{x:Static props:Resources.settings_phone}"/>
                                     <CheckBox x:Name="root_probe" Style="{StaticResource ToggleSwitch}" Margin="0,0,0,2" Content="{x:Static props:Resources.root_probe}"/>
@@ -2166,7 +2217,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource CardTitle}" Margin="0,0,0,12" Text="{x:Static props:Resources.welcome_section}"/>
                                     <WrapPanel>
@@ -2237,7 +2288,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="welcome_back" HorizontalAlignment="Left" Style="{StaticResource GhostButton}" MinWidth="110" MinHeight="40"/>
+            <Button x:Name="welcome_back" HorizontalAlignment="Left" Style="{StaticResource GhostButton}" MinWidth="110" MinHeight="36"/>
             <StackPanel x:Name="welcome_dots" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"/>
             <Button x:Name="welcome_next" Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource AccentButton}"
                     MinWidth="140" MinHeight="40" IsDefault="True"/>

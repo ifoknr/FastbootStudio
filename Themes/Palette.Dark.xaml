@@ -21,6 +21,9 @@
     <SolidColorBrush x:Key="AccentInk" Color="#06231C"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#12302A"/>
     <SolidColorBrush x:Key="AccentLine" Color="#2A5F52"/>
+    <!-- Laid over a control while the mouse is on it, and while it is pressed. -->
+    <SolidColorBrush x:Key="HoverTint" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="PressTint" Color="#33000000"/>
     <SolidColorBrush x:Key="Warn" Color="#FBBF24"/>
     <SolidColorBrush x:Key="WarnSoft" Color="#3A2E12"/>
     <SolidColorBrush x:Key="WarnLine" Color="#6B5320"/>
@@ -37,6 +40,12 @@
     <!-- The cards and bars: solid charcoal one step above the page (IFOKNR chose solid over see-through, 9 Nov). -->
     <SolidColorBrush x:Key="Glass" Color="#141517"/>
     <SolidColorBrush x:Key="Glass2" Color="#1C1E21"/>
+    <!-- The card's own colour fading in from clear: laid over the foot of a list that has more rows
+         below, so the last row reads as "more to scroll", not as cut off. -->
+    <LinearGradientBrush x:Key="GlassFade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00141517" Offset="0"/>
+        <GradientStop Color="#F2141517" Offset="1"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="GlassLine" Color="#24262A"/>
     <SolidColorBrush x:Key="GlassLine2" Color="#32353A"/>
     <!-- Behind everything: a diagonal gradient, blue-tinted at the top start. A plain gradient, because

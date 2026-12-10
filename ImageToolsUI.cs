@@ -58,7 +58,7 @@ namespace FastbootEnhance
             W.images_open_other.Click += delegate { pickFiles(); };
             W.images_close.Click += delegate
             {
-                if (!busy)
+                if (!busy && !opening)
                     close();
             };
 
@@ -137,7 +137,7 @@ namespace FastbootEnhance
                 Multiselect = true,
                 Filter = "Android images|*.img;*.simg;*.raw;*.bin;*sparsechunk*;*.img.*|All files|*.*",
             };
-            if (dialog.ShowDialog() == true)
+            if (Helper.showOpen(dialog, "image"))
                 open(dialog.FileNames);
         }
 
@@ -148,8 +148,17 @@ namespace FastbootEnhance
                 open(new[] { path });
         }
 
+        /// <summary>
+        /// True while an image is being read. Until it is shown, no second image is opened and no
+        /// conversion starts: both would otherwise work on a mix of the two.
+        /// </summary>
+        static bool opening;
+
         static void open(string[] files)
         {
+            if (opening || busy)
+                return;
+            opening = true;
             W.images_opening.Visibility = Visibility.Visible;
             W.images_open.Visibility = Visibility.Hidden;
 
@@ -200,8 +209,6 @@ namespace FastbootEnhance
                         using (Stream stream = openImage(chosen, pieced))
                             boot = BootImageAnalysis.Analyze(stream);
                     }
-                    parts = chosen;
-                    pieces = pieced;
                 }
                 catch (Exception e)
                 {
@@ -209,8 +216,9 @@ namespace FastbootEnhance
                     chosen = null;
                 }
 
-                W.Dispatcher.Invoke(delegate
+                ui(delegate
                 {
+                    opening = false;
                     W.images_opening.Visibility = Visibility.Hidden;
                     W.images_open.Visibility = Visibility.Visible;
                     if (failure != null)
@@ -219,6 +227,9 @@ namespace FastbootEnhance
                         ThemedDialog.Show(failure.Message, Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
                         return;
                     }
+                    // Set here, on the UI thread, together with what the page shows.
+                    parts = chosen;
+                    pieces = pieced;
                     show(chosen, opened, sparse, table, boot);
                 });
             }, delegate { });
@@ -433,6 +444,7 @@ namespace FastbootEnhance
         static void setBusy(bool value)
         {
             busy = value;
+            Busy.Set(Busy.Job.Images, value);
             foreach (UIElement control in new UIElement[]
             {
                 W.images_extract, W.images_to_raw, W.images_to_sparse, W.images_split, W.images_split_mb,
@@ -476,7 +488,7 @@ namespace FastbootEnhance
         /// <summary>Runs one job on a worker thread, with progress, cancellation and clean-up of partial output.</summary>
         static void run(string what, Func<CancellationToken, Action<long, long>, string> work, IList<string> cleanupOnFailure)
         {
-            if (busy)
+            if (busy || opening)
                 return;
             CancellationTokenSource source = new CancellationTokenSource();
             cancel = source;
@@ -568,6 +580,10 @@ namespace FastbootEnhance
             IList<string> inputs = parts;
             long total = info.ImageLength;
             string output = Path.Combine(outputFolder, stem() + ".raw.img");
+            // A sparse image that is itself named "x.raw.img": writing over the file being read
+            // would fail, and the clean-up after a failure deletes the output, here the input.
+            if (inputs.Any(f => string.Equals(Path.GetFullPath(f), Path.GetFullPath(output), StringComparison.OrdinalIgnoreCase)))
+                output = Path.Combine(outputFolder, stem() + ".expanded.raw.img");
             if (!confirmOverwrite(new[] { output }))
                 return;
 
@@ -655,6 +671,10 @@ namespace FastbootEnhance
             string output = split.HasValue
                 ? Path.Combine(outputFolder, stem() + ".img_sparsechunk")
                 : Path.Combine(outputFolder, stem() + ".sparse.img");
+            // A lone part named like the parts about to be written ("x.img_sparsechunk.0"): the
+            // same trap as in toRaw, so the new parts get a name of their own.
+            if (split.HasValue && isPartOf(input, output))
+                output = Path.Combine(outputFolder, stem() + ".resplit.img_sparsechunk");
             string firstPart = split.HasValue ? output + ".0" : output;
             if (!confirmOverwrite(new[] { firstPart }))
                 return;
@@ -664,10 +684,28 @@ namespace FastbootEnhance
             {
                 SparseWriteResult result = SparseConverter.ToSparse(input, output, 4096, split,
                     new Progress(done => report(done, total)), token);
+                // Parts left by an earlier split into more files carry on the numbering, and would
+                // be read (and flashed) as parts of this image.
+                if (split.HasValue)
+                {
+                    for (int stale = result.Files.Count; File.Exists(output + "." + stale); stale++)
+                    {
+                        log("  removed " + output + "." + stale + ", left by an earlier split");
+                        deleteQuietly(output + "." + stale);
+                    }
+                }
                 lastOutput = outputFolder;
                 return string.Format(Properties.Resources.images_sparse_done, result.Files.Count, Helper.byte2AUnit(result.Bytes),
                     string.Join("\n", result.Files.Select(Path.GetFileName).Take(12)) + (result.Files.Count > 12 ? "\n…" : ""));
             }, split.HasValue ? Enumerable.Range(0, 4096).Select(i => output + "." + i).ToList() : new List<string> { output });
+        }
+
+        /// <summary>True when <paramref name="file"/> is "output.N", one of the parts a split writes.</summary>
+        static bool isPartOf(string file, string output)
+        {
+            string full = Path.GetFullPath(file), prefix = Path.GetFullPath(output) + ".";
+            return full.Length > prefix.Length && full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && full.Substring(prefix.Length).All(char.IsDigit);
         }
 
         static void extract()

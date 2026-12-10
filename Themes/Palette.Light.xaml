@@ -18,13 +18,16 @@
     <SolidColorBrush x:Key="AccentInk" Color="#06231C"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#DDF6EF"/>
     <SolidColorBrush x:Key="AccentLine" Color="#9EDCCB"/>
-    <SolidColorBrush x:Key="Warn" Color="#B45309"/>
+    <!-- Laid over a control while the mouse is on it, and while it is pressed. -->
+    <SolidColorBrush x:Key="HoverTint" Color="#0F000000"/>
+    <SolidColorBrush x:Key="PressTint" Color="#24000000"/>
+    <SolidColorBrush x:Key="Warn" Color="#A34A07"/>
     <SolidColorBrush x:Key="WarnSoft" Color="#FFF1D6"/>
     <SolidColorBrush x:Key="WarnLine" Color="#F3C77A"/>
-    <SolidColorBrush x:Key="Danger" Color="#DC2626"/>
+    <SolidColorBrush x:Key="Danger" Color="#C81E1E"/>
     <SolidColorBrush x:Key="DangerSoft" Color="#FFE1E1"/>
     <SolidColorBrush x:Key="DangerLine" Color="#F3A9A9"/>
-    <SolidColorBrush x:Key="Ok" Color="#16A34A"/>
+    <SolidColorBrush x:Key="Ok" Color="#117A39"/>
     <SolidColorBrush x:Key="OkSoft" Color="#DCF5E5"/>
     <SolidColorBrush x:Key="OkLine" Color="#9ED9B4"/>
     <SolidColorBrush x:Key="Sel" Color="#E8EBEE"/>
@@ -34,6 +37,12 @@
     <!-- The cards and bars: solid white on a pale grey page, like the dark theme's solid charcoal. -->
     <SolidColorBrush x:Key="Glass" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Glass2" Color="#F1F3F4"/>
+    <!-- The card's own colour fading in from clear: laid over the foot of a list that has more rows
+         below, so the last row reads as "more to scroll", not as cut off. -->
+    <LinearGradientBrush x:Key="GlassFade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00FFFFFF" Offset="0"/>
+        <GradientStop Color="#F2FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="GlassLine" Color="#E1E4E7"/>
     <SolidColorBrush x:Key="GlassLine2" Color="#D0D4D9"/>
     <SolidColorBrush x:Key="SkyBrush" Color="#F4F5F6"/>

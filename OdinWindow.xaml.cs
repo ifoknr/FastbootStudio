@@ -90,6 +90,10 @@ namespace FastbootEnhance
             };
             poll.Tick += delegate { scan(); };
 
+            // On a short screen (768 px) the partition table gives up some of its height, so the
+            // dialog's buttons do not end up under the taskbar.
+            pit_scroll.MaxHeight = Math.Max(110, Math.Min(230, SystemParameters.WorkArea.Height - 560));
+
             fillSteps();
             checkDriver();
             showPrepare();
@@ -230,6 +234,7 @@ namespace FastbootEnhance
             OdinReboot reboot = after_download.IsChecked == true ? OdinReboot.Download : OdinReboot.Normal;
             poll.Stop();
             reading = true;
+            Busy.Set(Busy.Job.Odin, true);
 
             heading.Text = Properties.Resources.odin_reading_title;
             subheading.Text = Helper.ltr(port.Port);
@@ -250,6 +255,7 @@ namespace FastbootEnhance
             }).ContinueWith(task =>
             {
                 reading = false;
+                Busy.Set(Busy.Job.Odin, false);
                 secondary.IsEnabled = true;
                 if (task.IsFaulted)
                 {
@@ -484,7 +490,7 @@ namespace FastbootEnhance
                 Multiselect = true,
                 Filter = Properties.Resources.odin_flash_filter + "|*.tar.md5;*.tar;*.img;*.bin;*.lz4;*.mbn;*.elf|*.*|*.*",
             };
-            if (open.ShowDialog(this) == true)
+            if (Helper.showOpen(open, "odin", this))
                 readFiles(open.FileNames);
         }
 
@@ -656,6 +662,7 @@ namespace FastbootEnhance
             OdinReboot reboot = plan_restart.IsChecked == true ? OdinReboot.Normal : OdinReboot.None;
             poll.Stop();
             reading = true;
+            Busy.Set(Busy.Job.Odin, true);
 
             heading.Text = Properties.Resources.odin_flash_title;
             subheading.Text = Helper.ltr(port.Port);
@@ -696,6 +703,7 @@ namespace FastbootEnhance
             }).ContinueWith(task =>
             {
                 reading = false;
+                Busy.Set(Busy.Job.Odin, false);
                 secondary.IsEnabled = true;
                 message.Foreground = Palette.Get("Text");
                 progress_text.Visibility = Visibility.Collapsed;

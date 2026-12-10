@@ -2724,7 +2724,7 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
     <value>كل اللي سواه التطبيق، تنسخه لو تبي مساعدة</value>
   </data>
   <data name="welcome_page_about" xml:space="preserve">
-    <value>الإصدار واللغة والمظهر والتحديثات</value>
+    <value>الإصدار والجديد والروابط والترخيص</value>
   </data>
   <data name="welcome_check_title" xml:space="preserve">
     <value>فحص سريع</value>
@@ -3534,5 +3534,86 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   </data>
   <data name="flash_progress_label" xml:space="preserve">
     <value>تقدّم التفليش</value>
+  </data>
+  <data name="welcome_page_settings" xml:space="preserve">
+    <value>اللغة والمظهر وحجم الخط والتحديثات وتعريفات USB</value>
+  </data>
+  <data name="confirm_close_fastboot" xml:space="preserve">
+    <value>fastboot للحين شغّال ({0}). لو سكّرت الحين يكمّل لحاله عشان ما تنقطع الكتابة بالنص، بس التطبيق ما راح يعرض لك النتيجة. تبي تسكّر؟</value>
+  </data>
+  <data name="confirm_close_terminal" xml:space="preserve">
+    <value>فيه أمر في الطرفية للحين شغّال ({0}). الإغلاق يوقفه. تبي تسكّر؟</value>
+  </data>
+  <data name="confirm_close_backup" xml:space="preserve">
+    <value>فيه نسخ احتياطي أو نسخ ملفات من الجوال شغّال. الإغلاق يوقفه ويحذف الملف اللي ما اكتمل. تبي تسكّر؟</value>
+  </data>
+  <data name="confirm_close_root" xml:space="preserve">
+    <value>صفحة الروت للحين تشتغل. النقل عبر adb يتوقف؛ والتفليش اللي بدأ يكمّل لحاله. تبي تسكّر؟</value>
+  </data>
+  <data name="busy_wait" xml:space="preserve">
+    <value>انتظر لين تخلص العملية الشغّالة ({0}) أول.</value>
+  </data>
+  <data name="busy_fastboot" xml:space="preserve">
+    <value>fastboot مشغول بعملية ثانية ({0})؛ انتظر لين تخلص عشان ما يكلّمون الجوال الاثنين بنفس الوقت.</value>
+  </data>
+  <data name="version_test_build" xml:space="preserve">
+    <value>نسخة تجريبية</value>
+  </data>
+  <data name="backup_size_unknown" xml:space="preserve">
+    <value>الجوال ما قال كم حجم هذا القسم، فما نقدر نتحقق من النسخة ({0}) وما راح تنحفظ.</value>
+  </data>
+  <data name="backup_adb_failed" xml:space="preserve">
+    <value>adb انتهى بخطأ أثناء القراءة: {0}</value>
+  </data>
+  <data name="copy_value" xml:space="preserve">
+    <value>انسخ القيمة</value>
+  </data>
+  <data name="copy_all" xml:space="preserve">
+    <value>انسخ الكل</value>
+  </data>
+  <data name="select_all" xml:space="preserve">
+    <value>تحديد الكل</value>
+  </data>
+  <data name="copy_line" xml:space="preserve">
+    <value>انسخ السطر</value>
+  </data>
+  <data name="find_menu" xml:space="preserve">
+    <value>بحث…</value>
+  </data>
+  <data name="find_hint" xml:space="preserve">
+    <value>ابحث في السجل</value>
+  </data>
+  <data name="find_count" xml:space="preserve">
+    <value>{0} من {1}</value>
+  </data>
+  <data name="find_none" xml:space="preserve">
+    <value>ما فيه نتائج</value>
+  </data>
+  <data name="find_prev" xml:space="preserve">
+    <value>النتيجة السابقة (Shift+Enter)</value>
+  </data>
+  <data name="find_next" xml:space="preserve">
+    <value>النتيجة التالية (Enter)</value>
+  </data>
+  <data name="find_case" xml:space="preserve">
+    <value>مطابقة حالة الأحرف</value>
+  </data>
+  <data name="find_close" xml:space="preserve">
+    <value>إغلاق (Esc)</value>
+  </data>
+  <data name="logs_find" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="density" xml:space="preserve">
+    <value>الكثافة</value>
+  </data>
+  <data name="density_note" xml:space="preserve">
+    <value>المضغوط يعرض أكثر على الشاشة الصغيرة، مثل لابتوب 1366 × 768.</value>
+  </data>
+  <data name="density_comfortable" xml:space="preserve">
+    <value>مريح</value>
+  </data>
+  <data name="density_compact" xml:space="preserve">
+    <value>مضغوط</value>
   </data>
 </root>

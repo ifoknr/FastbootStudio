@@ -79,39 +79,81 @@ namespace FastbootEnhance
         static FastbootStatus cur_status;
         static void refreshDeviceList()
         {
-            MainWindow.THIS.Dispatcher.Invoke(new Action(delegate
+            try
             {
-                MainWindow.THIS.fastboot_devices_list.Items.Clear();
-                foreach (fastboot_devices_row row in devices)
+                MainWindow.THIS.Dispatcher.Invoke(new Action(delegate
                 {
-                    MainWindow.THIS.fastboot_devices_list.Items.Add(row);
-                }
-                MainWindow.THIS.fastboot_devices_empty.Visibility =
-                    devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                setStatus(string.Format(Properties.Resources.rail_devices, devices.Count));
-            }));
+                    MainWindow.THIS.fastboot_devices_list.Items.Clear();
+                    foreach (fastboot_devices_row row in devices)
+                    {
+                        MainWindow.THIS.fastboot_devices_list.Items.Add(row);
+                    }
+                    MainWindow.THIS.fastboot_devices_empty.Visibility =
+                        devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                    setStatus(string.Format(Properties.Resources.rail_devices, devices.Count));
+                }));
+            }
+            catch (System.Threading.Tasks.TaskCanceledException)
+            {
+                // The app closed while the list was being read: there is no window left to update.
+            }
         }
 
-        static bool checkCurDevExist()
-        {
-            using (Fastboot fastboot = new Fastboot(null, "devices"))
-            {
-                // stderr is drained alongside: a full pipe would otherwise stall fastboot.
-                System.Threading.Tasks.Task<string> errors = fastboot.stderr.ReadToEndAsync();
-                while (true)
-                {
-                    string line = fastboot.stdout.ReadLine();
-                    if (line == null)
-                        break;
+        /// <summary>True while <see cref="whenDevicePresent"/> is asking fastboot; a second click waits its turn.</summary>
+        static bool checkingDevice;
 
-                    string[] param = line.Split(new char[] { '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (param.Length > 0 && cur_serial == param[0])
-                        return true;
+        /// <summary>
+        /// Makes sure the open phone is still listed by fastboot, then runs <paramref name="then"/>
+        /// on the UI thread. "fastboot devices" runs on a worker, with the controls locked, so a
+        /// fastboot that hangs no longer freezes the window. A phone that has gone is said so and
+        /// the page goes back to the device list, as before.
+        /// </summary>
+        static void whenDevicePresent(Action then)
+        {
+            if (checkingDevice)
+                return;
+            string serial = cur_serial;
+            bool present = false;
+            Exception failure = null;
+
+            checkingDevice = true;
+            action_lock();
+            setBarBusy(true);
+            MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = true;
+            // stdout and stderr are both read (Fastboot.Run): a full pipe would otherwise stall fastboot.
+            Helper.offloadAndRun(delegate
+            {
+                try
+                {
+                    present = serial != null && Fastboot.ListDevices().Any(d => d.Key == serial);
                 }
-                ThemedDialog.Show(Properties.Resources.fastboot_device_not_exist);
-                leaveDevice();
-                return false;
-            }
+                catch (Exception e)
+                {
+                    failure = e;
+                }
+            }, delegate
+            {
+                checkingDevice = false;
+                MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = false;
+                action_unlock();
+                setBarBusy(flashing);
+                if (failure != null)
+                {
+                    appendLog("fastboot devices failed: " + failure.Message);
+                    ThemedDialog.Show(failure.Message, Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+                // Disconnected, or another phone opened, while fastboot was asked.
+                if (cur_serial != serial)
+                    return;
+                if (!present)
+                {
+                    ThemedDialog.Show(Properties.Resources.fastboot_device_not_exist);
+                    leaveDevice();
+                    return;
+                }
+                then();
+            });
         }
 
         /// <summary>
@@ -247,23 +289,8 @@ namespace FastbootEnhance
         static List<fastboot_devices_row> listDevices()
         {
             List<fastboot_devices_row> found = new List<fastboot_devices_row>();
-
-            using (Fastboot fastboot = new Fastboot(null, "devices"))
-            {
-                while (true)
-                {
-                    string line = fastboot.stdout.ReadLine();
-                    if (line == null)
-                        break;
-
-                    string[] param = line.Split(new char[] { '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (param.Length < 2)
-                        continue;
-
-                    found.Add(new fastboot_devices_row(param[0], param[1]));
-                }
-            }
-
+            foreach (KeyValuePair<string, string> device in Fastboot.ListDevices())
+                found.Add(new fastboot_devices_row(device.Key, device.Value));
             return found;
         }
 
@@ -338,6 +365,17 @@ namespace FastbootEnhance
             MainWindow.THIS.fastboot_remove.IsEnabled = true;
         }
 
+        /// <summary>
+        /// The device bar's Restart and Disconnect sit outside the pages action_lock covers.
+        /// While a command or a flash is writing they are off: a restart sent then would cut
+        /// the write, and Cancel is the way to stop it.
+        /// </summary>
+        static void setBarBusy(bool busy)
+        {
+            MainWindow.THIS.bar_reboot.IsEnabled = !busy;
+            MainWindow.THIS.bar_disconnect.IsEnabled = !busy;
+        }
+
         static Helper.ListHelper<fastboot_partition_row> listHelper;
 
         /// <summary>Long enough for a phone rebooting into fastbootd to come back.</summary>
@@ -363,7 +401,10 @@ namespace FastbootEnhance
                     using (Fastboot fastboot = new Fastboot(serial, "getvar all", GetvarTimeout))
                     {
                         // fastboot bug: Must read stderr first or stdout would be blocked
-                        string output = fastboot.stderr.ReadToEnd();
+                        // (stdout is read alongside now, so neither pipe can fill up and stall it)
+                        System.Text.StringBuilder said = new System.Text.StringBuilder();
+                        fastboot.ReadErrorLines(line => said.Append(line).Append('\n'));
+                        string output = said.ToString();
                         int? exitCode = fastboot.WaitForExit();
                         if (exitCode == null)
                         {
@@ -400,7 +441,7 @@ namespace FastbootEnhance
                     return;
                 }
 
-                MainWindow.THIS.Dispatcher.Invoke(delegate
+                MainWindow.THIS.Dispatcher.BeginInvoke(new Action(delegate
                 {
                     MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = false;
                     action_unlock();
@@ -408,7 +449,7 @@ namespace FastbootEnhance
                         return;
                     fastbootData = loaded;
                     showFastbootVars();
-                });
+                }));
             }));
             loader.IsBackground = true;
             loader.Start();
@@ -641,12 +682,18 @@ namespace FastbootEnhance
                 + "\n" + string.Join("\n", ways.Select(w => "•  " + w));
         }
 
+        static bool usbChecking;
+
         /// <summary>
         /// The USB check: looks at what Windows sees on USB and explains why a phone may be
         /// missing from the list (no driver, a broken driver, a download mode, Android mode).
         /// </summary>
         internal static void checkUsb()
         {
+            // The device bar's button and the tour's start this too: one check, one answer, at a time.
+            if (usbChecking)
+                return;
+            usbChecking = true;
             MainWindow.THIS.fastboot_usb_check.IsEnabled = false;
             IReadOnlyList<UsbFinding> findings = null;
             Exception failure = null;
@@ -667,6 +714,7 @@ namespace FastbootEnhance
                 }
             }), new Action(delegate
             {
+                usbChecking = false;
                 MainWindow.THIS.fastboot_usb_check.IsEnabled = true;
                 if (failure != null)
                 {
@@ -908,7 +956,8 @@ namespace FastbootEnhance
         static void setLastCommand(string command, TimeSpan took)
         {
             string shown = command.Length > 48 ? command.Substring(0, 45) + "…" : command;
-            MainWindow.THIS.status_last.Text = string.Format(Properties.Resources.status_last, shown,
+            // A command is Latin from end to end; its closing quote or dash stays where it was typed.
+            MainWindow.THIS.status_last.Text = string.Format(Properties.Resources.status_last, Helper.ltr(shown),
                 string.Format(Properties.Resources.status_seconds, took.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)));
         }
 
@@ -980,7 +1029,10 @@ namespace FastbootEnhance
             {
                 // Every step command gets a deadline: a phone that stops answering mid-flash no
                 // longer hangs the app for good. Fifteen minutes is far beyond any image over USB.
-                this.timeout = Fastboot.LongCommand;
+                // Since then Cancel can stop any command, so the ones that write (flash, erase, boot)
+                // have no deadline at all: on slow USB a large image can take longer than any fixed
+                // limit, and being killed part way is the worse outcome. The rest keep one.
+                this.timeout = timeoutFor(cmd);
                 this.cmd = cmd;
                 this.step_count = step_count;
                 this.show_dialog_on_done = hint_on_done;
@@ -989,19 +1041,72 @@ namespace FastbootEnhance
             }
         }
 
-        static void runStep(StepCmdRunnerParam param)
+        /// <summary>
+        /// How long a step command may take: nothing that writes an image or wipes a partition is
+        /// ever killed by the clock; changes to super's table get fifteen minutes; restarts, slot
+        /// switches and the like get three, after which the phone is simply not answering.
+        /// </summary>
+        static TimeSpan timeoutFor(string cmd)
         {
+            string verb = (cmd ?? "").TrimStart().Split(' ')[0];
+            switch (verb)
+            {
+                case "flash":
+                case "erase":
+                case "format":
+                case "boot":
+                    return Fastboot.NoLimit;
+                case "create-logical-partition":
+                case "resize-logical-partition":
+                case "delete-logical-partition":
+                    return Fastboot.LongCommand;
+                default:
+                    return Fastboot.ControlCommand;
+            }
+        }
+
+        /// <summary>The step command running now ("flash boot …"), for the question asked on closing; null otherwise.</summary>
+        public static volatile string runningStep;
+
+        /// <summary>True while a payload flash (not a single command) is running.</summary>
+        public static bool flashingPayload => flashWorker != null;
+
+        /// <summary>
+        /// Another page's fastboot is talking to a phone (the Root page flashing, a Terminal
+        /// command): says so and returns true. Two at once could break a write.
+        /// </summary>
+        static bool fastbootBusyElsewhere()
+        {
+            Busy.Job? other = Busy.Fastboot(Busy.Job.Flash);
+            if (other == null)
+                return false;
+            ThemedDialog.Show(string.Format(Properties.Resources.busy_fastboot, Busy.Name(other.Value)),
+                Properties.Resources.nav_flash, MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+
+        /// <summary>Starts the command on a worker; false when it was not started.</summary>
+        static bool runStep(StepCmdRunnerParam param)
+        {
+            if (fastbootBusyElsewhere())
+                return false;
             // Locked here, on the click, so a second click cannot start the command again
             // before the worker gets going.
             action_lock();
             flashing = true;
+            runningStep = param.cmd;
+            Busy.Set(Busy.Job.Flash, true);
             MainWindow.THIS.bar_cancel.Visibility = Visibility.Visible;
+            setBarBusy(true);
+            // The last flash's result offers a restart; it is out of date once another command runs.
+            MainWindow.THIS.flash_result.Visibility = Visibility.Collapsed;
             if (param.step_count <= 0)
                 MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = true;
 
             Thread worker = new Thread(new ParameterizedThreadStart(step_cmd_runner_err));
             worker.IsBackground = true;
             worker.Start(param);
+            return true;
         }
 
         static void step_cmd_runner_err(object raw_param)
@@ -1018,13 +1123,8 @@ namespace FastbootEnhance
                 {
                     activeStep = fastboot;
                     int count = 0;
-                    while (true)
+                    fastboot.ReadErrorLines(delegate (string err)
                     {
-                        string err = fastboot.stderr.ReadLine();
-
-                        if (err == null)
-                            break;
-
                         appendLog(err);
 
                         if (param.step_count > 0)
@@ -1035,7 +1135,7 @@ namespace FastbootEnhance
                                 MainWindow.THIS.fastboot_progress_bar.Value = percent;
                                 Helper.TaskbarItemHelper.update(percent);
                             }));
-                    }
+                    });
 
                     int? exitCode = fastboot.WaitForExit();
                     activeStep = null;
@@ -1061,8 +1161,11 @@ namespace FastbootEnhance
             MainWindow.THIS.Dispatcher.BeginInvoke(new Action(delegate
             {
                 flashing = false;
+                runningStep = null;
+                Busy.Set(Busy.Job.Flash, false);
                 MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = false;
                 MainWindow.THIS.bar_cancel.Visibility = Visibility.Collapsed;
+                setBarBusy(false);
                 setLastCommand(param.cmd, took.Elapsed);
                 action_unlock();
 
@@ -1550,13 +1653,7 @@ namespace FastbootEnhance
                 using (Fastboot fastboot = new Fastboot(serial,
                     "create-logical-partition " + AdbCommand.WindowsArgument(name) + " 0", Fastboot.LongCommand))
                 {
-                    while (true)
-                    {
-                        string line = fastboot.stderr.ReadLine();
-                        if (line == null)
-                            break;
-                        appendLog(line);
-                    }
+                    fastboot.ReadErrorLines(appendLog);
                     exitCode = fastboot.WaitForExit();
                 }
                 if (exitCode != 0)
@@ -1680,7 +1777,9 @@ namespace FastbootEnhance
 
             // The lock taken by openPayloadThenFlash carries over and is released when this ends.
             flashing = true;
+            Busy.Set(Busy.Job.Flash, true);
             MainWindow.THIS.bar_cancel.Visibility = Visibility.Visible;
+            setBarBusy(true);
 
             CancellationTokenSource cancel = new CancellationTokenSource();
             flashCancel = cancel;
@@ -1777,14 +1876,11 @@ namespace FastbootEnhance
                                     // abortFlash may have looked for a process just before this one started.
                                     if (cancel.IsCancellationRequested)
                                         fastboot.Abort();
-                                    while (true)
+                                    fastboot.ReadErrorLines(delegate (string line)
                                     {
-                                        string line = fastboot.stderr.ReadLine();
-                                        if (line == null)
-                                            break;
                                         appendLog(line);
                                         output.AppendLine(line);
-                                    }
+                                    });
 
                                     exitCode = fastboot.WaitForExit();
                                     activeFlash = null;
@@ -1918,12 +2014,14 @@ namespace FastbootEnhance
                 MainWindow.THIS.Dispatcher.BeginInvoke(new Action(delegate
                 {
                     flashing = false;
+                    Busy.Set(Busy.Job.Flash, false);
                     flashWorker = null;
                     flashCancel = null;
                     ticker.Stop();
                     clock.Stop();
                     MainWindow.THIS.flash_elapsed.Text = clock.Elapsed.ToString(@"mm\:ss");
                     MainWindow.THIS.bar_cancel.Visibility = Visibility.Collapsed;
+                    setBarBusy(false);
                     setLastCommand("flash (" + parts.Count + " partitions)", clock.Elapsed);
                     action_unlock();
                     appendLog(summary == null ? "flash finished: " + flashedCount + " of " + parts.Count + " written in "
@@ -2023,13 +2121,56 @@ namespace FastbootEnhance
                 return;
 
             fastboot_devices_row cur = (fastboot_devices_row)MainWindow.THIS.fastboot_devices_list.SelectedItem;
-            cur_serial = cur.serial;
-            if (!checkCurDevExist())
+            if (checkingDevice)
                 return;
-            cur_status = FastbootStatus.show_actions;
-            MainWindow.THIS.fastboot_cur_device.Content = cur.serial;
-            appendLog("Opened device " + cur.serial + " (" + cur.name + ")");
-            change_page();
+            cur_serial = cur.serial;
+            whenDevicePresent(delegate
+            {
+                cur_status = FastbootStatus.show_actions;
+                MainWindow.THIS.fastboot_cur_device.Content = cur.serial;
+                appendLog("Opened device " + cur.serial + " (" + cur.name + ")");
+                change_page();
+            });
+        }
+
+        /// <summary>
+        /// "Copy value" and "Copy all" on a list's right-click menu, and Ctrl+C for the selected
+        /// rows. <paramref name="one"/> gives what a single row copies, <paramref name="line"/>
+        /// its line in "Copy all".
+        /// </summary>
+        static void addCopyMenu(System.Windows.Controls.ListView list, Func<object, string> one, Func<object, string> line)
+        {
+            System.Windows.Controls.MenuItem copyOne = new System.Windows.Controls.MenuItem { Header = Properties.Resources.copy_value };
+            copyOne.Click += delegate
+            {
+                List<string> chosen = list.SelectedItems.Cast<object>().Select(one).Where(v => v != null).ToList();
+                if (chosen.Count > 0)
+                    Helper.copyText(string.Join("\n", chosen));
+            };
+            System.Windows.Controls.MenuItem copyAll = new System.Windows.Controls.MenuItem { Header = Properties.Resources.copy_all };
+            copyAll.Click += delegate
+            {
+                List<string> all = list.Items.Cast<object>().Select(line).Where(v => v != null).ToList();
+                if (all.Count > 0)
+                    Helper.copyText(string.Join("\n", all));
+            };
+            System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
+            menu.Items.Add(copyOne);
+            menu.Items.Add(copyAll);
+            menu.Opened += delegate { copyOne.IsEnabled = list.SelectedItems.Count > 0; };
+            list.ContextMenu = menu;
+
+            list.KeyDown += delegate (object sender, System.Windows.Input.KeyEventArgs e)
+            {
+                if (e.Key != System.Windows.Input.Key.C
+                    || (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == 0)
+                    return;
+                List<string> chosen = list.SelectedItems.Cast<object>().Select(line).Where(v => v != null).ToList();
+                if (chosen.Count == 0)
+                    return;
+                Helper.copyText(string.Join("\n", chosen));
+                e.Handled = true;
+            };
         }
 
         public static void init()
@@ -2071,10 +2212,11 @@ namespace FastbootEnhance
             MainWindow.THIS.flash_result_reboot.Click += delegate
             {
                 MainWindow.THIS.flash_result.Visibility = Visibility.Collapsed;
-                if (!checkCurDevExist())
-                    return;
-                runStep(new StepCmdRunnerParam("reboot", 0, false, true));
-                leaveDevice();
+                whenDevicePresent(delegate
+                {
+                    if (runStep(new StepCmdRunnerParam("reboot", 0, false, true)))
+                        leaveDevice();
+                });
             };
             MainWindow.THIS.bar_disconnect.Click += delegate { leaveDevice(); };
             MainWindow.THIS.bar_usb_check.Click += delegate { checkUsb(); };
@@ -2087,176 +2229,189 @@ namespace FastbootEnhance
             };
             MainWindow.THIS.bar_reboot_system.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-                runStep(new StepCmdRunnerParam("reboot", 0, false, true));
-                leaveDevice();
+                whenDevicePresent(delegate
+                {
+                    if (runStep(new StepCmdRunnerParam("reboot", 0, false, true)))
+                        leaveDevice();
+                });
             };
             MainWindow.THIS.bar_reboot_recovery.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-                runStep(new StepCmdRunnerParam("reboot recovery", 0, false, true));
-                leaveDevice();
+                whenDevicePresent(delegate
+                {
+                    if (runStep(new StepCmdRunnerParam("reboot recovery", 0, false, true)))
+                        leaveDevice();
+                });
             };
             MainWindow.THIS.bar_reboot_bootloader.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-                runStep(new StepCmdRunnerParam("reboot bootloader", 2, false));
+                whenDevicePresent(delegate
+                {
+                    runStep(new StepCmdRunnerParam("reboot bootloader", 2, false));
+                });
             };
             MainWindow.THIS.bar_reboot_fastbootd.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-                runStep(new StepCmdRunnerParam("reboot fastboot", 3, false));
+                whenDevicePresent(delegate
+                {
+                    runStep(new StepCmdRunnerParam("reboot fastboot", 3, false));
+                });
             };
             readToolVersions();
 
+            // The Flash page fills the window, and scrolls once the window is too small for its
+            // cards: the file card, the result card when it shows, and the queue beside the log.
+            Action fitFlash = PageFit.Attach(MainWindow.THIS.flash_scroll, MainWindow.THIS.flash_body, delegate
+            {
+                FrameworkElement result = MainWindow.THIS.flash_result;
+                return 410 + (result.IsVisible ? result.ActualHeight + 16 : 0);
+            });
+            MainWindow.THIS.flash_result.IsVisibleChanged += delegate { fitFlash(); };
+            MainWindow.THIS.flash_result.SizeChanged += delegate { fitFlash(); };
+
             MainWindow.THIS.fastboot_reboot_d.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                if (fastbootData.fastbootd)
+                whenDevicePresent(delegate
                 {
-                    runStep(new StepCmdRunnerParam("reboot bootloader", 2, false));
-                }
-                else
-                {
-                    runStep(new StepCmdRunnerParam("reboot fastboot", 3, false));
-                }
+                    if (fastbootData.fastbootd)
+                    {
+                        runStep(new StepCmdRunnerParam("reboot bootloader", 2, false));
+                    }
+                    else
+                    {
+                        runStep(new StepCmdRunnerParam("reboot fastboot", 3, false));
+                    }
+                });
             };
 
             MainWindow.THIS.fastboot_reboot_system.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                runStep(new StepCmdRunnerParam("reboot", 0, false, true));
-
-                leaveDevice();
+                whenDevicePresent(delegate
+                {
+                    if (runStep(new StepCmdRunnerParam("reboot", 0, false, true)))
+                        leaveDevice();
+                });
             };
 
             MainWindow.THIS.fastboot_reboot_recovery.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                runStep(new StepCmdRunnerParam("reboot recovery", 0, false, true));
-
-                leaveDevice();
+                whenDevicePresent(delegate
+                {
+                    if (runStep(new StepCmdRunnerParam("reboot recovery", 0, false, true)))
+                        leaveDevice();
+                });
             };
 
             MainWindow.THIS.fastboot_ab_switch.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                string slot = fastbootData.current_slot?.TrimStart('_');
-                string target = slot == "a" ? "b" : slot == "b" ? "a" : null;
-                if (target == null)
+                whenDevicePresent(delegate
                 {
-                    ThemedDialog.Show(Properties.Resources.operation_not_supported);
-                    return;
-                }
-                if (!slotSwitchAllowed(target))
-                    return;
-                runStep(new StepCmdRunnerParam("set_active " + target, 2, false));
+                    string slot = fastbootData.current_slot?.TrimStart('_');
+                    string target = slot == "a" ? "b" : slot == "b" ? "a" : null;
+                    if (target == null)
+                    {
+                        ThemedDialog.Show(Properties.Resources.operation_not_supported);
+                        return;
+                    }
+                    if (!slotSwitchAllowed(target))
+                        return;
+                    runStep(new StepCmdRunnerParam("set_active " + target, 2, false));
+                });
             };
 
             MainWindow.THIS.fastboot_boot_once.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-                Helper.fileSelect(new Helper.PathSelectCallback(bootOnce), "Boot / recovery images|*.img;*.bin|All files|*.*");
+                whenDevicePresent(delegate
+                {
+                    Helper.fileSelect(new Helper.PathSelectCallback(bootOnce), "Boot / recovery images|*.img;*.bin|All files|*.*", "boot_image");
+                });
             };
 
             // Cancel a staged Virtual A/B update.
             MainWindow.THIS.fastboot_cancel_update.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                runStep(new StepCmdRunnerParam("snapshot-update cancel", 2, true));
+                whenDevicePresent(delegate
+                {
+                    runStep(new StepCmdRunnerParam("snapshot-update cancel", 2, true));
+                });
             };
 
             MainWindow.THIS.fastboot_flash.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                if (singlePartitionCheck())
-                    return;
-
-                if (vabStagingCheck())
-                    return;
-
-                string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
-
-                if (PartitionSafety.IsBrickRisk(target) && !ThemedDialog.ConfirmTyped(
-                        string.Format(Properties.Resources.confirm_critical_flash, target) + "\n\n" + deviceLine(),
-                        Properties.Resources.critical_title, target))
+                whenDevicePresent(delegate
                 {
-                    appendLog("flash of critical partition " + target + " not confirmed");
-                    return;
-                }
+                    if (singlePartitionCheck())
+                        return;
 
-                Helper.fileSelect(new Helper.PathSelectCallback(delegate (string path)
-                {
-                    // fastbootd resizes a logical partition to its image: check super has room.
-                    bool? isLogical;
-                    if (fastbootData.partition_is_logical.TryGetValue(target, out isLogical) && isLogical == true)
+                    if (vabStagingCheck())
+                        return;
+
+                    string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
+
+                    if (PartitionSafety.IsBrickRisk(target) && !ThemedDialog.ConfirmTyped(
+                            string.Format(Properties.Resources.confirm_critical_flash, target) + "\n\n" + deviceLine(),
+                            Properties.Resources.critical_title, target))
                     {
-                        long imageSize;
-                        try
-                        {
-                            imageSize = SuperSpace.WrittenSize(path);
-                        }
-                        catch (Exception e)
-                        {
-                            ThemedDialog.Show(e.Message, Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
-                            return;
-                        }
-                        if (!superSpaceAllowed(new[] { new KeyValuePair<string, long>(target, imageSize) }))
-                            return;
+                        appendLog("flash of critical partition " + target + " not confirmed");
+                        return;
                     }
 
-                    string ext_arg = "";
-
-                    if (target == "vbmeta" || target == "vbmeta_" + fastbootData.current_slot?.TrimStart('_')
-                    || target == "vbmeta_a" || target == "vbmeta_b")
+                    Helper.fileSelect(new Helper.PathSelectCallback(delegate (string path)
                     {
-                        if (Helper.confirm(Properties.Resources.fastboot_vbmeta_disable_verify + "\n\n" + deviceLine(),
-                                Properties.Resources.fastboot_vbmeta_disable_verify_title))
+                        // fastbootd resizes a logical partition to its image: check super has room.
+                        bool? isLogical;
+                        if (fastbootData.partition_is_logical.TryGetValue(target, out isLogical) && isLogical == true)
                         {
-                            ext_arg += "--disable-verity --disable-verification";
+                            long imageSize;
+                            try
+                            {
+                                imageSize = SuperSpace.WrittenSize(path);
+                            }
+                            catch (Exception e)
+                            {
+                                ThemedDialog.Show(e.Message, Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
+                                return;
+                            }
+                            if (!superSpaceAllowed(new[] { new KeyValuePair<string, long>(target, imageSize) }))
+                                return;
                         }
-                    }
-                    string command = "flash " + ext_arg + " " + AdbCommand.WindowsArgument(target) + " " + AdbCommand.WindowsArgument(path);
-                    checkBootImage(target, path, delegate { runStep(new StepCmdRunnerParam(command, -1, true)); });
-                }), "Image File|*.img;*.image");
+
+                        string ext_arg = "";
+
+                        if (target == "vbmeta" || target == "vbmeta_" + fastbootData.current_slot?.TrimStart('_')
+                        || target == "vbmeta_a" || target == "vbmeta_b")
+                        {
+                            if (Helper.confirm(Properties.Resources.fastboot_vbmeta_disable_verify + "\n\n" + deviceLine(),
+                                    Properties.Resources.fastboot_vbmeta_disable_verify_title))
+                            {
+                                ext_arg += "--disable-verity --disable-verification";
+                            }
+                        }
+                        string command = "flash " + ext_arg + " " + AdbCommand.WindowsArgument(target) + " " + AdbCommand.WindowsArgument(path);
+                        checkBootImage(target, path, delegate { runStep(new StepCmdRunnerParam(command, -1, true)); });
+                    }), "Image File|*.img;*.image", "partition_image");
+                });
             };
 
             MainWindow.THIS.fastboot_erase.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
+                whenDevicePresent(delegate
+                {
+                    if (singlePartitionCheck())
+                        return;
 
-                if (singlePartitionCheck())
-                    return;
+                    string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
 
-                string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
+                    bool confirmed = PartitionSafety.IsBrickRisk(target)
+                        ? ThemedDialog.ConfirmTyped(string.Format(Properties.Resources.confirm_critical_erase, target) + "\n\n" + deviceLine(),
+                            Properties.Resources.critical_title, target, string.Format(Properties.Resources.slide_erase, target))
+                        : Helper.confirm(string.Format(Properties.Resources.confirm_erase, target) + "\n\n" + deviceLine(),
+                            Properties.Resources.confirm_title, true);
+                    if (!confirmed)
+                        return;
 
-                bool confirmed = PartitionSafety.IsBrickRisk(target)
-                    ? ThemedDialog.ConfirmTyped(string.Format(Properties.Resources.confirm_critical_erase, target) + "\n\n" + deviceLine(),
-                        Properties.Resources.critical_title, target, string.Format(Properties.Resources.slide_erase, target))
-                    : Helper.confirm(string.Format(Properties.Resources.confirm_erase, target) + "\n\n" + deviceLine(),
-                        Properties.Resources.confirm_title, true);
-                if (!confirmed)
-                    return;
-
-                runStep(new StepCmdRunnerParam("erase " + AdbCommand.WindowsArgument(target), 2, false));
+                    runStep(new StepCmdRunnerParam("erase " + AdbCommand.WindowsArgument(target), 2, false));
+                });
             };
 
             MainWindow.THIS.fastboot_partition_list.SelectionChanged += delegate
@@ -2305,56 +2460,56 @@ namespace FastbootEnhance
 
             MainWindow.THIS.fastboot_logical_delete.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
+                whenDevicePresent(delegate
+                {
+                    if (singlePartitionCheck() || logicalCheck())
+                        return;
 
-                if (singlePartitionCheck() || logicalCheck())
-                    return;
+                    string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
 
-                string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
+                    if (!Helper.confirm(string.Format(Properties.Resources.confirm_delete, target) + "\n\n" + deviceLine(),
+                            Properties.Resources.confirm_title, true))
+                        return;
 
-                if (!Helper.confirm(string.Format(Properties.Resources.confirm_delete, target) + "\n\n" + deviceLine(),
-                        Properties.Resources.confirm_title, true))
-                    return;
-
-                runStep(new StepCmdRunnerParam("delete-logical-partition " + AdbCommand.WindowsArgument(target), 2, false));
+                    runStep(new StepCmdRunnerParam("delete-logical-partition " + AdbCommand.WindowsArgument(target), 2, false));
+                });
             };
 
             MainWindow.THIS.fastboot_logical_create.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
-
-                new FastbootActionWindow(FastbootActionWindow.StartType.CREATE, "", 0,
-                    delegate (string name, ulong size)
-                   {
-                       if (!AdbCommand.IsSafePartitionName(name))
+                whenDevicePresent(delegate
+                {
+                    new FastbootActionWindow(FastbootActionWindow.StartType.CREATE, "", 0,
+                        delegate (string name, ulong size)
                        {
-                           ThemedDialog.Show(Properties.Resources.operation_not_supported);
-                           return;
-                       }
-                       runStep(new StepCmdRunnerParam(
-                            "create-logical-partition " + AdbCommand.WindowsArgument(name) + " " + size.ToString(), 2, false));
-                   }).ShowDialog();
+                           if (!AdbCommand.IsSafePartitionName(name))
+                           {
+                               ThemedDialog.Show(Properties.Resources.operation_not_supported);
+                               return;
+                           }
+                           runStep(new StepCmdRunnerParam(
+                                "create-logical-partition " + AdbCommand.WindowsArgument(name) + " " + size.ToString(), 2, false));
+                       }).ShowDialog();
+                });
             };
 
             MainWindow.THIS.fastboot_logical_resize.Click += delegate
             {
-                if (!checkCurDevExist())
-                    return;
+                whenDevicePresent(delegate
+                {
+                    if (singlePartitionCheck() || logicalCheck())
+                        return;
 
-                if (singlePartitionCheck() || logicalCheck())
-                    return;
+                    string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
 
-                string target = ((fastboot_partition_row)MainWindow.THIS.fastboot_partition_list.SelectedItem).name;
-
-                new FastbootActionWindow(FastbootActionWindow.StartType.RESIZE, target,
-                    fastbootData.partition_size[target],
-                    delegate (string name, ulong size)
-                    {
-                        runStep(new StepCmdRunnerParam(
-                             "resize-logical-partition \"" + name + "\" \"" + size.ToString() + "\"", 2, false));
-                    }).ShowDialog();
+                    new FastbootActionWindow(FastbootActionWindow.StartType.RESIZE, target,
+                        fastbootData.partition_size[target],
+                        delegate (string name, ulong size)
+                        {
+                            runStep(new StepCmdRunnerParam(
+                                 "resize-logical-partition \"" + name + "\" \"" + size.ToString() + "\"", 2, false));
+                        }).ShowDialog();
+                });
             };
 
             MainWindow.THIS.fastboot_flash_payload.Click += delegate
@@ -2365,17 +2520,27 @@ namespace FastbootEnhance
                     MainWindow.THIS.main_tabs.SelectedItem = MainWindow.THIS.device_tab;
                     return;
                 }
-
-                if (!checkCurDevExist())
+                if (fastbootBusyElsewhere())
                     return;
 
-                // The pending-update questions are part of the one summary shown before the flash.
-                string serial = cur_serial;
-                Helper.fileSelect(new Helper.PathSelectCallback(delegate (string path)
+                whenDevicePresent(delegate
                 {
-                    openPayloadThenFlash(path, serial);
-                }), "Payload or OTA package|*.bin;*.zip|All Files|*.*");
+                    // The pending-update questions are part of the one summary shown before the flash.
+                    string serial = cur_serial;
+                    Helper.fileSelect(new Helper.PathSelectCallback(delegate (string path)
+                    {
+                        openPayloadThenFlash(path, serial);
+                    }), "Payload or OTA package|*.bin;*.zip|All Files|*.*", "payload");
+                });
             };
+
+            // What the phone reported can be copied for a support thread: right-click, or Ctrl+C.
+            addCopyMenu(MainWindow.THIS.fastboot_info_list,
+                item => item is fastboot_info_row row ? row.value : null,
+                item => item is fastboot_info_row row ? row.name + ": " + row.value : null);
+            addCopyMenu(MainWindow.THIS.fastboot_partition_list,
+                item => item is fastboot_partition_row row ? row.name : null,
+                item => item is fastboot_partition_row row ? row.name + "\t" + row.size + "\t" + row.is_logical : null);
 
             listHelper = new Helper.ListHelper<fastboot_partition_row>(MainWindow.THIS.fastboot_partition_list,
                 new Helper.ListHelper<fastboot_partition_row>.Filter(delegate (fastboot_partition_row row)
