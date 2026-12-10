@@ -3517,4 +3517,22 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="about_links" xml:space="preserve">
     <value>الروابط</value>
   </data>
+  <data name="quick_action" xml:space="preserve">
+    <value>إجراء سريع</value>
+  </data>
+  <data name="quick_open_payload" xml:space="preserve">
+    <value>افتح payload.bin</value>
+  </data>
+  <data name="slide_confirm" xml:space="preserve">
+    <value>اسحب للتأكيد</value>
+  </data>
+  <data name="slide_erase" xml:space="preserve">
+    <value>اسحب لمسح {0}</value>
+  </data>
+  <data name="slide_confirm_help" xml:space="preserve">
+    <value>اسحبه للآخر، أو اضغط Enter</value>
+  </data>
+  <data name="flash_progress_label" xml:space="preserve">
+    <value>تقدّم التفليش</value>
+  </data>
 </root>

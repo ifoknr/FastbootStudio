@@ -9985,5 +9985,59 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("about_links", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Quick action.
+        /// </summary>
+        public static string quick_action {
+            get {
+                return ResourceManager.GetString("quick_action", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open payload.bin.
+        /// </summary>
+        public static string quick_open_payload {
+            get {
+                return ResourceManager.GetString("quick_open_payload", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Slide to confirm.
+        /// </summary>
+        public static string slide_confirm {
+            get {
+                return ResourceManager.GetString("slide_confirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Slide to erase {0}.
+        /// </summary>
+        public static string slide_erase {
+            get {
+                return ResourceManager.GetString("slide_erase", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Drag to the end, or press Enter.
+        /// </summary>
+        public static string slide_confirm_help {
+            get {
+                return ResourceManager.GetString("slide_confirm_help", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Flash progress.
+        /// </summary>
+        public static string flash_progress_label {
+            get {
+                return ResourceManager.GetString("flash_progress_label", resourceCulture);
+            }
+        }
     }
 }

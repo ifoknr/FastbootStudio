@@ -35,6 +35,7 @@ namespace FastbootEnhance
         UpdateWindow(ReleaseInfo release)
         {
             InitializeComponent();
+            Motion.AttachDialog(this);
             FlowDirection = Languages.Flow;
             this.release = release;
 

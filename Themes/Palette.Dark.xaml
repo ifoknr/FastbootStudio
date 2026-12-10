@@ -2,25 +2,25 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:props="clr-namespace:FastbootEnhance.Properties">
 
-    <!-- The dark palette: grey glass. Palette.Light.xaml has the same keys; Theme.cs loads one
+    <!-- The dark palette: matte charcoal with a mint accent. Palette.Light.xaml has the same keys; Theme.cs loads one
          of the two before Styles.xaml, whose styles take their colours from whichever is loaded.
          Surfaces are translucent so the sky gradient behind them shows through, which is what
          reads as glass; lines are white at low alpha. -->
-    <!-- One accent; amber and red are reserved for warnings and destructive actions. -->
-    <SolidColorBrush x:Key="Bg" Color="#121214"/>
-    <SolidColorBrush x:Key="Rail" Color="#161619"/>
-    <SolidColorBrush x:Key="Well" Color="#101012"/>
-    <SolidColorBrush x:Key="Surface" Color="#1B1B1F"/>
-    <SolidColorBrush x:Key="Raised" Color="#26262B"/>
-    <SolidColorBrush x:Key="Hover" Color="#303036"/>
-    <SolidColorBrush x:Key="Line" Color="#2C2C32"/>
-    <SolidColorBrush x:Key="Text" Color="#ECECF1"/>
-    <SolidColorBrush x:Key="Dim" Color="#A2A2AD"/>
-    <SolidColorBrush x:Key="Faint" Color="#6D6D78"/>
-    <SolidColorBrush x:Key="Accent" Color="#7AA2FF"/>
-    <SolidColorBrush x:Key="AccentInk" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="AccentSoft" Color="#1E2840"/>
-    <SolidColorBrush x:Key="AccentLine" Color="#34497A"/>
+    <!-- One accent, mint; amber and red are reserved for warnings and destructive actions. -->
+    <SolidColorBrush x:Key="Bg" Color="#0A0A0B"/>
+    <SolidColorBrush x:Key="Rail" Color="#0E0F10"/>
+    <SolidColorBrush x:Key="Well" Color="#08080A"/>
+    <SolidColorBrush x:Key="Surface" Color="#141517"/>
+    <SolidColorBrush x:Key="Raised" Color="#1C1E21"/>
+    <SolidColorBrush x:Key="Hover" Color="#25282C"/>
+    <SolidColorBrush x:Key="Line" Color="#24262A"/>
+    <SolidColorBrush x:Key="Text" Color="#F2F3F4"/>
+    <SolidColorBrush x:Key="Dim" Color="#A4A8AE"/>
+    <SolidColorBrush x:Key="Faint" Color="#6E737A"/>
+    <SolidColorBrush x:Key="Accent" Color="#7BE3C8"/>
+    <SolidColorBrush x:Key="AccentInk" Color="#06231C"/>
+    <SolidColorBrush x:Key="AccentSoft" Color="#12302A"/>
+    <SolidColorBrush x:Key="AccentLine" Color="#2A5F52"/>
     <SolidColorBrush x:Key="Warn" Color="#FBBF24"/>
     <SolidColorBrush x:Key="WarnSoft" Color="#3A2E12"/>
     <SolidColorBrush x:Key="WarnLine" Color="#6B5320"/>
@@ -30,35 +30,48 @@
     <SolidColorBrush x:Key="Ok" Color="#4ADE80"/>
     <SolidColorBrush x:Key="OkSoft" Color="#15301F"/>
     <SolidColorBrush x:Key="OkLine" Color="#1F5A35"/>
-    <SolidColorBrush x:Key="Sel" Color="#26262B"/>
-    <SolidColorBrush x:Key="OnSel" Color="#ECECF1"/>
-    <SolidColorBrush x:Key="Thumb" Color="#3E3E46"/>
+    <SolidColorBrush x:Key="Sel" Color="#1C1E21"/>
+    <SolidColorBrush x:Key="OnSel" Color="#F2F3F4"/>
+    <SolidColorBrush x:Key="Thumb" Color="#3A3D42"/>
 
     <!-- The cards and bars: solid charcoal one step above the page (IFOKNR chose solid over see-through, 9 Nov). -->
-    <SolidColorBrush x:Key="Glass" Color="#1B1B1F"/>
-    <SolidColorBrush x:Key="Glass2" Color="#26262B"/>
-    <SolidColorBrush x:Key="GlassLine" Color="#2C2C32"/>
-    <SolidColorBrush x:Key="GlassLine2" Color="#3A3A42"/>
+    <SolidColorBrush x:Key="Glass" Color="#141517"/>
+    <SolidColorBrush x:Key="Glass2" Color="#1C1E21"/>
+    <SolidColorBrush x:Key="GlassLine" Color="#24262A"/>
+    <SolidColorBrush x:Key="GlassLine2" Color="#32353A"/>
     <!-- Behind everything: a diagonal gradient, blue-tinted at the top start. A plain gradient, because
          a DrawingBrush draws black under software rendering, which is the app's default. -->
-    <SolidColorBrush x:Key="SkyBrush" Color="#121214"/>
+    <SolidColorBrush x:Key="SkyBrush" Color="#0A0A0B"/>
     <!-- The accent button: a slight gradient so it reads as a glass pill, not a flat block. -->
-    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#7AA2FF" Offset="0"/>
-        <GradientStop Color="#4A74E6" Offset="1"/>
-    </LinearGradientBrush>
+    <!-- The main button: matte mint, no gradient (the approved design, Dec 2026). -->
+    <SolidColorBrush x:Key="AccentGradient" Color="#7BE3C8"/>
+    <!-- Mint as a fill (buttons, switches, the slider): the same in both themes, with dark ink on it.
+         Accent itself is the text-safe mint: #7BE3C8 on dark, #0B6B57 on light. -->
+    <SolidColorBrush x:Key="AccentFill" Color="#7BE3C8"/>
+    <SolidColorBrush x:Key="AccentFillPressed" Color="#62D3B6"/>
+
+    <!-- Segmented control thumb, switch track and knob, and the Glow Tabs line's halo. -->
+    <SolidColorBrush x:Key="SegmentThumb" Color="#E9EAEC"/>
+    <SolidColorBrush x:Key="SegmentThumbInk" Color="#111214"/>
+    <SolidColorBrush x:Key="SwitchTrack" Color="#1E2023"/>
+    <SolidColorBrush x:Key="SwitchKnob" Color="#41464D"/>
+    <DropShadowEffect x:Key="GlowEffect" BlurRadius="8" ShadowDepth="0" Opacity="0.35" Color="#7BE3C8"/>
 
     <!-- Default templates fill the corner where two scroll bars meet with the system control
          colour, which is near-white; this keeps it dark. -->
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#1B1B1F"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}" Color="#1B1B1F"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightLightBrushKey}" Color="#1B1B1F"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}" Color="#1B1B1F"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#141517"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}" Color="#141517"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightLightBrushKey}" Color="#141517"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}" Color="#141517"/>
 
-    <!-- The app icon: grey glass with the bolt on a screen (tools/icon/glass-dark.svg). -->
-    <BitmapImage x:Key="AppIcon" UriSource="pack://application:,,,/Assets/icon-themed.png"/>
-    <!-- IFOKNR, drawn in the Swamp Ninja lettering as a picture: no font file ships with the app. -->
-    <BitmapImage x:Key="Signature" UriSource="pack://application:,,,/Assets/signature-dark.png"/>
-    <!-- The app name in the Prixma Bold Italic lettering, as a picture as well. -->
+    <!-- The app icon: the glass USB stick, the same picture in dark and light. -->
+    <BitmapImage x:Key="AppIcon" UriSource="pack://application:,,,/big_icon.png"/>
+    <!-- The app name in the Prixma Bold Italic lettering, as a picture: no font file ships with the app. -->
     <BitmapImage x:Key="AppName" UriSource="pack://application:,,,/Assets/appname-dark.png"/>
+    <!-- Ghosty at work, beside the flash progress, and the faint pattern behind the pages. -->
+    <BitmapImage x:Key="GhostyWork" UriSource="pack://application:,,,/Assets/ghosty-work-dark.png"/>
+    <ImageBrush x:Key="GhostyPattern" ImageSource="pack://application:,,,/Assets/ghosty-work-dark.png" TileMode="Tile"
+                Viewport="0,0,64,64" ViewportUnits="Absolute" Stretch="Uniform" Opacity="0.03"/>
+    <!-- The developer's name: IFOKNR outlines (ifoknr-name-dark.svg) as geometry, so no font ships. -->
+    <SolidColorBrush x:Key="DeveloperNameBrush" Color="#F2F3F4"/>
 </ResourceDictionary>

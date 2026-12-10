@@ -49,6 +49,7 @@ namespace FastbootEnhance
             this.google = google;
             logName = google ? "google driver: " : "samsung driver: ";
             InitializeComponent();
+            Motion.AttachDialog(this);
             FlowDirection = Languages.Flow;
             header.MouseLeftButtonDown += delegate { DragMove(); };
             SourceInitialized += delegate { DarkTitleBar.Apply(this); };

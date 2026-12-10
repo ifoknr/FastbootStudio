@@ -47,6 +47,7 @@ namespace FastbootEnhance
         OdinWindow()
         {
             InitializeComponent();
+            Motion.AttachDialog(this);
             FlowDirection = Languages.Flow;
             Title = Properties.Resources.odin_title;
             header.MouseLeftButtonDown += delegate { DragMove(); };

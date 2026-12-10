@@ -55,6 +55,8 @@ namespace FastbootEnhance
                 };
             }
 
+            Motion.AttachNav(main_tabs);
+            wireQuickAction();
             wireLogs();
             wireLanguages();
             wireThemes();
@@ -157,9 +159,7 @@ namespace FastbootEnhance
                 {
                     Content = names[i],
                     Tag = mode.ToString().ToLowerInvariant(),
-                    Padding = new Thickness(14, 5, 14, 5),
-                    Margin = new Thickness(0, 0, 8, 8),
-                    Style = (Style)FindResource(mode == Theme.Chosen ? "AccentButton" : "GhostButton"),
+                    Style = (Style)FindResource(mode == Theme.Chosen ? "SegmentOn" : "SegmentOff"),
                 };
                 button.Click += delegate
                 {
@@ -179,6 +179,34 @@ namespace FastbootEnhance
             }
         }
 
+        /// <summary>
+        /// The device bar's Quick action: a menu of the three things most often started from
+        /// any page. Each one goes to its page and presses that page's own button, so the
+        /// page's checks and flow are the same as when it is used directly.
+        /// </summary>
+        void wireQuickAction()
+        {
+            bar_quick.Click += delegate
+            {
+                bar_quick.ContextMenu.PlacementTarget = bar_quick;
+                bar_quick.ContextMenu.IsOpen = true;
+            };
+            bar_quick_image.Click += delegate { pressOn(images_tab, images_open); };
+            bar_quick_backup.Click += delegate { main_tabs.SelectedItem = backup_tab; };
+            bar_quick_payload.Click += delegate { pressOn(payload_tab, payload_load_btn); };
+        }
+
+        void pressOn(System.Windows.Controls.TabItem tab, System.Windows.Controls.Button button)
+        {
+            main_tabs.SelectedItem = tab;
+            // After the page has been laid out, so the button's visibility is known.
+            Dispatcher.BeginInvoke(new Action(delegate
+            {
+                if (button.IsEnabled && button.IsVisible)
+                    button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         /// <summary>Software or graphics card drawing: the one in use is highlighted. Applies on restart.</summary>
         void wireRendering()
         {
@@ -191,9 +219,7 @@ namespace FastbootEnhance
                 {
                     Content = names[i],
                     Tag = mode.ToString().ToLowerInvariant(),
-                    Padding = new Thickness(14, 5, 14, 5),
-                    Margin = new Thickness(0, 0, 8, 8),
-                    Style = (Style)FindResource(mode == Rendering.Chosen ? "AccentButton" : "GhostButton"),
+                    Style = (Style)FindResource(mode == Rendering.Chosen ? "SegmentOn" : "SegmentOff"),
                 };
                 button.Click += delegate
                 {
@@ -258,8 +284,6 @@ namespace FastbootEnhance
                 {
                     Content = names[i],
                     Tag = code,
-                    Padding = new Thickness(14, 5, 14, 5),
-                    Margin = new Thickness(0, 0, 8, 8),
                 };
                 button.Click += delegate
                 {
@@ -325,7 +349,7 @@ namespace FastbootEnhance
         void paintTextSizes()
         {
             foreach (System.Windows.Controls.Button button in text_size_buttons.Children)
-                button.Style = (Style)FindResource((string)button.Tag == TextSize.Chosen ? "AccentButton" : "GhostButton");
+                button.Style = (Style)FindResource((string)button.Tag == TextSize.Chosen ? "SegmentOn" : "SegmentOff");
         }
 
         static bool looksLikePayload(string path)

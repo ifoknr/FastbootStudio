@@ -2250,7 +2250,7 @@ namespace FastbootEnhance
 
                 bool confirmed = PartitionSafety.IsBrickRisk(target)
                     ? ThemedDialog.ConfirmTyped(string.Format(Properties.Resources.confirm_critical_erase, target) + "\n\n" + deviceLine(),
-                        Properties.Resources.critical_title, target)
+                        Properties.Resources.critical_title, target, string.Format(Properties.Resources.slide_erase, target))
                     : Helper.confirm(string.Format(Properties.Resources.confirm_erase, target) + "\n\n" + deviceLine(),
                         Properties.Resources.confirm_title, true);
                 if (!confirmed)

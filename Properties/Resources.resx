@@ -3517,4 +3517,22 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="about_links" xml:space="preserve">
     <value>Links</value>
   </data>
+  <data name="quick_action" xml:space="preserve">
+    <value>Quick action</value>
+  </data>
+  <data name="quick_open_payload" xml:space="preserve">
+    <value>Open payload.bin</value>
+  </data>
+  <data name="slide_confirm" xml:space="preserve">
+    <value>Slide to confirm</value>
+  </data>
+  <data name="slide_erase" xml:space="preserve">
+    <value>Slide to erase {0}</value>
+  </data>
+  <data name="slide_confirm_help" xml:space="preserve">
+    <value>Drag to the end, or press Enter</value>
+  </data>
+  <data name="flash_progress_label" xml:space="preserve">
+    <value>Flash progress</value>
+  </data>
 </root>

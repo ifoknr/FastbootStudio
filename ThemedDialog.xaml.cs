@@ -40,9 +40,11 @@ namespace FastbootEnhance
         }
 
         ThemedDialog(string text, string title, MessageBoxButton choice, Kind kind, MessageBoxResult defaultResult,
-            string requiredWord = null, string mainLabel = null, string deviceLine = null, IList<SummaryItem> points = null)
+            string requiredWord = null, string mainLabel = null, string deviceLine = null, IList<SummaryItem> points = null,
+            string slideLabel = null)
         {
             InitializeComponent();
+            Motion.AttachDialog(this);
             FlowDirection = Languages.Flow;
 
             heading.Text = string.IsNullOrEmpty(title) ? defaultHeading(kind) : title;
@@ -118,7 +120,7 @@ namespace FastbootEnhance
                 : MessageBoxResult.Cancel;
 
             if (requiredWord != null)
-                RequireTyped(requiredWord);
+                RequireTyped(requiredWord, slideLabel);
 
             header.MouseLeftButtonDown += delegate { DragMove(); };
             PreviewKeyDown += onKey;
@@ -129,16 +131,49 @@ namespace FastbootEnhance
         /// Keeps the main (last) button disabled until <paramref name="word"/> is typed, and makes
         /// it the only way to say yes: Enter does nothing until then.
         /// </summary>
-        void RequireTyped(string word)
+        /// <remarks>
+        /// The main button becomes a Slide to Confirm control: it unlocks when the word is
+        /// typed, and sliding it to the end is the yes.
+        /// </remarks>
+        void RequireTyped(string word, string slideLabel)
         {
             typed_panel.Visibility = Visibility.Visible;
             typed_prompt.Text = string.Format(Properties.Resources.confirm_type_name, word);
             Button main = buttons.Children.OfType<Button>().Last();
             main.IsEnabled = false;
             main.IsDefault = false;
+            main.Visibility = Visibility.Collapsed;
+
+            SlideToConfirm slide = new SlideToConfirm
+            {
+                Label = slideLabel ?? Properties.Resources.slide_confirm,
+                Margin = new Thickness(10, 0, 0, 0),
+                IsEnabled = false,
+            };
+            buttons.Children.Add(slide);
+            slide.Confirmed += delegate
+            {
+                result = MessageBoxResult.Yes;
+                // A moment for the knob to land before the dialog leaves.
+                System.Windows.Threading.DispatcherTimer wait = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(260),
+                };
+                wait.Tick += delegate
+                {
+                    wait.Stop();
+                    Close();
+                };
+                wait.Start();
+            };
             typed.TextChanged += delegate
             {
-                main.IsEnabled = string.Equals(typed.Text.Trim(), word, StringComparison.OrdinalIgnoreCase);
+                bool match = string.Equals(typed.Text.Trim(), word, StringComparison.OrdinalIgnoreCase);
+                if (slide.IsDone)
+                    return;
+                slide.IsEnabled = match;
+                if (!match)
+                    slide.Reset();
             };
             Loaded += delegate { typed.Focus(); };
         }
@@ -295,9 +330,10 @@ namespace FastbootEnhance
         /// A warning whose Yes only becomes available once <paramref name="word"/> (a partition
         /// name) has been typed, for actions that can leave a phone unable to start.
         /// </summary>
-        public static bool ConfirmTyped(string text, string title, string word)
+        public static bool ConfirmTyped(string text, string title, string word, string slideLabel = null)
         {
-            return show(text, title, MessageBoxButton.YesNo, Kind.Error, MessageBoxResult.No, word) == MessageBoxResult.Yes;
+            return show(text, title, MessageBoxButton.YesNo, Kind.Error, MessageBoxResult.No, word,
+                slideLabel: slideLabel) == MessageBoxResult.Yes;
         }
 
         /// <summary>A finished operation: the same box, in green with a tick.</summary>
@@ -320,7 +356,7 @@ namespace FastbootEnhance
 
         static MessageBoxResult show(string text, string title, MessageBoxButton choice, Kind kind,
             MessageBoxResult defaultResult, string requiredWord = null, string mainLabel = null, string deviceLine = null,
-            IList<SummaryItem> points = null)
+            IList<SummaryItem> points = null, string slideLabel = null)
         {
             Application app = Application.Current;
             if (app == null)
@@ -328,9 +364,9 @@ namespace FastbootEnhance
 
             // Like MessageBox, callable from any thread; the window itself lives on the UI thread.
             if (!app.Dispatcher.CheckAccess())
-                return app.Dispatcher.Invoke(() => show(text, title, choice, kind, defaultResult, requiredWord, mainLabel, deviceLine, points));
+                return app.Dispatcher.Invoke(() => show(text, title, choice, kind, defaultResult, requiredWord, mainLabel, deviceLine, points, slideLabel));
 
-            ThemedDialog dialog = new ThemedDialog(text, title, choice, kind, defaultResult, requiredWord, mainLabel, deviceLine, points);
+            ThemedDialog dialog = new ThemedDialog(text, title, choice, kind, defaultResult, requiredWord, mainLabel, deviceLine, points, slideLabel);
             Window owner = app.Windows.OfType<Window>()
                 .FirstOrDefault(window => window != dialog && window.IsActive && window.IsVisible)
                 ?? (MainWindow.THIS != null && MainWindow.THIS.IsVisible ? MainWindow.THIS : null);
