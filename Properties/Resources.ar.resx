@@ -3658,4 +3658,7 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="shutdown_block_reason" xml:space="preserve">
     <value>قاعد يكتب على جوال. لو طفّيت الحين ممكن الجوال ما يقلع.</value>
   </data>
+  <data name="backup_fb_many" xml:space="preserve">
+    <value>فيه أكثر من جوال في الفاستبوت: {0}. فصّل الباقين أول، عشان الأمر يوصل للجوال الصح.</value>
+  </data>
 </root>

@@ -10408,5 +10408,14 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("shutdown_block_reason", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More than one phone is in fastboot: {0}. Unplug the others first, so the command reaches the right phone..
+        /// </summary>
+        public static string backup_fb_many {
+            get {
+                return ResourceManager.GetString("backup_fb_many", resourceCulture);
+            }
+        }
     }
 }

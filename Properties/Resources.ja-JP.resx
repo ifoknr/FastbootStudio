@@ -3658,4 +3658,7 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="shutdown_block_reason" xml:space="preserve">
     <value>スマートフォンに書き込み中です。今電源を切ると、起動しなくなる場合があります。</value>
   </data>
+  <data name="backup_fb_many" xml:space="preserve">
+    <value>fastboot のスマートフォンが複数あります: {0}。コマンドが正しい端末に届くよう、先にほかの端末を外してください。</value>
+  </data>
 </root>

@@ -346,6 +346,8 @@ namespace FastbootEnhance
                 return;
             }
             fastbootBusy = true;
+            // Told to Busy, so the other pages (and closing the window) know fastboot has this phone.
+            Busy.Set(Busy.Job.BackupFastboot, true);
             fastbootTarget = serial;
             W.backup_fb_status.Text = status;
             showFastboot(fastbootSerials);
@@ -367,6 +369,7 @@ namespace FastbootEnhance
                     ui(delegate
                     {
                         fastbootBusy = false;
+                        Busy.Set(Busy.Job.BackupFastboot, false);
                         showFastboot(fastbootSerials);
                     });
                 }
@@ -383,10 +386,28 @@ namespace FastbootEnhance
             return lines.Length == 0 ? "?" : string.Join("\n", lines.Skip(Math.Max(0, lines.Length - 4)));
         }
 
+        /// <summary>
+        /// The one phone in fastboot the panel acts on; null (and said so) when there are several:
+        /// a restart or a boot sent to whichever fastboot finds first could reach the wrong one.
+        /// </summary>
+        static string singleFastbootSerial()
+        {
+            List<string> serials = fastbootSerials;
+            if (serials.Count > 1)
+            {
+                ThemedDialog.Show(string.Format(Properties.Resources.backup_fb_many, string.Join(", ", serials.Select(Helper.ltrLatin))),
+                    Properties.Resources.nav_backup, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
+            }
+            return serials.FirstOrDefault();
+        }
+
         /// <summary>Restarts the phone out of fastboot; reboot alone for Android, or "reboot recovery".</summary>
         static void fastbootReboot(string action)
         {
-            string serial = fastbootSerials.FirstOrDefault();
+            if (fastbootBusy)
+                return;
+            string serial = singleFastbootSerial();
             if (serial == null)
                 return;
 
@@ -430,8 +451,10 @@ namespace FastbootEnhance
         /// </summary>
         static void bootRecoveryImage()
         {
-            string serial = fastbootSerials.FirstOrDefault();
-            if (serial == null || fastbootBusy)
+            if (fastbootBusy)
+                return;
+            string serial = singleFastbootSerial();
+            if (serial == null)
                 return;
 
             Helper.fileSelect(delegate (string path)

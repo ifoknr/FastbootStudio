@@ -3658,4 +3658,7 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="shutdown_block_reason" xml:space="preserve">
     <value>Writing to a phone. Turning off now can leave it unable to start.</value>
   </data>
+  <data name="backup_fb_many" xml:space="preserve">
+    <value>More than one phone is in fastboot: {0}. Unplug the others first, so the command reaches the right phone.</value>
+  </data>
 </root>

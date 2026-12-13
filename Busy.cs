@@ -34,6 +34,9 @@ namespace FastbootEnhance
             /// <summary>Partitions or files being copied from the phone, or a backup being checked.</summary>
             Backup,
 
+            /// <summary>The Backup page restarting a phone out of fastboot, or booting a recovery image.</summary>
+            BackupFastboot,
+
             /// <summary>The Payload Dumper writing images.</summary>
             Payload,
 
@@ -81,7 +84,7 @@ namespace FastbootEnhance
             }
         }
 
-        static readonly Job[] FastbootJobs = { Job.Flash, Job.RootFlash, Job.TerminalFastboot };
+        static readonly Job[] FastbootJobs = { Job.Flash, Job.RootFlash, Job.TerminalFastboot, Job.BackupFastboot };
 
         /// <summary>
         /// The job that has fastboot talking to a phone, other than <paramref name="mine"/>; null
@@ -112,7 +115,8 @@ namespace FastbootEnhance
                 case Job.Samsung: return Properties.Resources.nav_samsung;
                 case Job.TerminalFastboot:
                 case Job.TerminalAdb: return Properties.Resources.nav_terminal;
-                case Job.Backup: return Properties.Resources.nav_backup;
+                case Job.Backup:
+                case Job.BackupFastboot: return Properties.Resources.nav_backup;
                 case Job.Payload: return Properties.Resources.payload_dumper;
                 case Job.Images: return Properties.Resources.nav_images;
                 default: return Properties.Resources.nav_super;
