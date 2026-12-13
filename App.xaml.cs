@@ -94,7 +94,7 @@ namespace FastbootEnhance
             e.Handled = true;
         }
 
-        static void writeCrashLog(string where, Exception exception)
+        internal static void writeCrashLog(string where, Exception exception)
         {
             try
             {

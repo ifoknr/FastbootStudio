@@ -34,14 +34,34 @@ namespace FastbootEnhance
             }
         }
 
+        /// <summary>
+        /// Runs <paramref name="bigtask"/> on a worker, then <paramref name="callbackOnUIThread"/>
+        /// on the UI thread. Should the work throw, the error is written to the crash log and
+        /// shown instead, and the callback does not run: a flow whose work failed half-way must
+        /// not go on as if it had finished.
+        /// </summary>
         public static void offloadAndRun(Action bigtask, Action callbackOnUIThread)
         {
             Thread thread = new Thread(new ThreadStart(delegate
             {
-                bigtask();
+                Exception failure = null;
                 try
                 {
-                    MainWindow.THIS.Dispatcher.Invoke(callbackOnUIThread);
+                    bigtask();
+                }
+                catch (Exception e)
+                {
+                    failure = e;
+                    App.writeCrashLog("worker", e);
+                    LogStore.Append("unexpected error: " + e.Message);
+                }
+                try
+                {
+                    MainWindow.THIS.Dispatcher.Invoke(failure == null ? callbackOnUIThread : new Action(delegate
+                    {
+                        ThemedDialog.Show(failure.Message + "\n\n" + App.CrashLogPath, Properties.Resources.error,
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+                    }));
                 }
                 catch (System.Threading.Tasks.TaskCanceledException)
                 {
