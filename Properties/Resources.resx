@@ -3664,4 +3664,10 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="confirm_close_page" xml:space="preserve">
     <value>Still working: {0}. Closing now stops it and removes the unfinished files. Close anyway?</value>
   </data>
+  <data name="backup_hash_mismatch" xml:space="preserve">
+    <value>The copy does not match the phone's own SHA-256 of this partition, so it was not kept.</value>
+  </data>
+  <data name="backup_hashing" xml:space="preserve">
+    <value>{0}  ·  checking against the phone's SHA-256…</value>
+  </data>
 </root>

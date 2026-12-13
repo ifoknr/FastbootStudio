@@ -3664,4 +3664,10 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="confirm_close_page" xml:space="preserve">
     <value>まだ処理中です: {0}。今閉じると処理が止まり、未完成のファイルは削除されます。閉じますか？</value>
   </data>
+  <data name="backup_hash_mismatch" xml:space="preserve">
+    <value>コピーが端末自身によるこのパーティションの SHA-256 と一致しないため、保存しませんでした。</value>
+  </data>
+  <data name="backup_hashing" xml:space="preserve">
+    <value>{0}  ·  端末の SHA-256 と照合中…</value>
+  </data>
 </root>

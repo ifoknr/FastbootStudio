@@ -12,6 +12,7 @@ using System.Windows.Input;
 using FastbootEnhance.Core;
 using FastbootEnhance.Core.Adb;
 using FastbootEnhance.Core.Images;
+using FastbootEnhance.Core.Fastboot;
 
 namespace FastbootEnhance
 {
@@ -848,20 +849,30 @@ namespace FastbootEnhance
                         }
                         // No listed size, nothing to compare with: a copy that cannot be checked is not a backup.
                         // The phone is asked for the partition's own SHA-256 instead; the copy is kept
-                        // only when the two agree.
-                        if (expected <= 0)
+                        // only when the two agree. The partitions that cannot be rebuilt (the boot chain,
+                        // the radio, the phone's identity) are checked the same way even with a size:
+                        // the right count of wrong bytes would otherwise pass.
+                        bool critical = PartitionSafety.IsBrickRisk(row.Name);
+                        if (expected <= 0 || critical)
                         {
+                            ui(delegate { W.backup_progress_text.Text = string.Format(Properties.Resources.backup_hashing, row.Name); });
                             Adb.Result hashed = Adb.Run(AdbCommand.Shell(device.Serial,
                                 AdbCommand.AsRoot(AdbCommand.HashPartitionCommand(directory, row.Name), access)), TimeSpan.FromMinutes(15));
                             token.ThrowIfCancellationRequested();
                             string phoneHash = hashed.Succeeded ? AdbCommand.ParseHash(hashed.Output) : null;
                             if (!AdbCommand.CopyIsWhole(expected, copied.Bytes, copied.Sha256, phoneHash))
                             {
+                                if (expected > 0)
+                                {
+                                    log("  " + row.Name + ": the phone's own hash differs: " + phoneHash);
+                                    throw new IOException(Properties.Resources.backup_hash_mismatch);
+                                }
                                 log("  " + row.Name + ": " + copied.Bytes + " bytes received, but the phone listed no size"
                                     + (phoneHash == null ? " and gave no hash" : " and its hash differs: " + phoneHash));
                                 throw new IOException(string.Format(Properties.Resources.backup_size_unknown, ByteSize.Format(copied.Bytes)));
                             }
-                            log("  " + row.Name + ": no listed size; the phone's own hash matches");
+                            log("  " + row.Name + ": " + (phoneHash != null ? "the phone's own hash matches"
+                                : "the phone gave no hash; checked by its size only"));
                         }
                         // adb itself failed (the phone left, the server died) even though the count matched.
                         if (adbExit != 0)

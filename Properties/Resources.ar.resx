@@ -3664,4 +3664,10 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="confirm_close_page" xml:space="preserve">
     <value>للحين شغّالة: {0}. لو سكّرت الحين توقف وتنحذف الملفات اللي ما اكتملت. تبي تسكّر؟</value>
   </data>
+  <data name="backup_hash_mismatch" xml:space="preserve">
+    <value>النسخة ما تطابق بصمة SHA-256 اللي يعطيها الجوال لهالقسم، فما انحفظت.</value>
+  </data>
+  <data name="backup_hashing" xml:space="preserve">
+    <value>{0}  ·  يتأكد من بصمة SHA-256 في الجوال…</value>
+  </data>
 </root>

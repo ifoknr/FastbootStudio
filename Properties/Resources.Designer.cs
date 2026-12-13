@@ -10426,5 +10426,23 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("confirm_close_page", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The copy does not match the phone's own SHA-256 of this partition, so it was not kept..
+        /// </summary>
+        public static string backup_hash_mismatch {
+            get {
+                return ResourceManager.GetString("backup_hash_mismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}  ·  checking against the phone's SHA-256….
+        /// </summary>
+        public static string backup_hashing {
+            get {
+                return ResourceManager.GetString("backup_hashing", resourceCulture);
+            }
+        }
     }
 }
