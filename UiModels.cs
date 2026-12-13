@@ -27,13 +27,13 @@ namespace FastbootEnhance
         }
     }
 
-    /// <summary>One partition in the flash queue. Updated from worker threads via the dispatcher.</summary>
     /// <summary>A list row with a tick box: Space toggles it (see <see cref="Helper.toggleOnSpace"/>).</summary>
     interface ICheckRow
     {
         bool Selected { get; set; }
     }
 
+    /// <summary>One partition in the flash queue. Updated from worker threads via the dispatcher.</summary>
     sealed class FlashRow : INotifyPropertyChanged
     {
         public enum Stage { Queued, Extracting, Verified, Flashing, Flashed, Failed, NotWritten, Later }

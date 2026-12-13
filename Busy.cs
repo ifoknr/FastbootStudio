@@ -56,16 +56,16 @@ namespace FastbootEnhance
 
         public static void Set(Job job, bool on)
         {
-            bool writing;
             lock (gate)
             {
                 if (on)
                     running.Add(job);
                 else
                     running.Remove(job);
-                writing = WritingJobs.Any(running.Contains);
+                // Told inside the lock: two jobs ending and starting on two threads must not
+                // reach KeepAwake in the wrong order and leave a shutdown refused for good.
+                KeepAwake.Update(WritingJobs.Any(running.Contains));
             }
-            KeepAwake.Update(writing);
         }
 
         public static bool Is(Job job)
