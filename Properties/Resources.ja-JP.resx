@@ -3646,4 +3646,13 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="ota_critical_parts" xml:space="preserve">
     <value>ブートローダーと無線のパーティションも書き込みます: {0}。どれかがこの端末に合わないと、ブートローダーにすら入れなくなる場合があります。</value>
   </data>
+  <data name="flash_stopped_during" xml:space="preserve">
+    <value>{0} の書き込み中に停止しました。{0} は書きかけの可能性があります。端末を再起動する前にもう一度書き込んでください。</value>
+  </data>
+  <data name="flash_stopped_between" xml:space="preserve">
+    <value>2 つのパーティションの間で停止しました。書きかけのものはありませんが、端末には更新の一部しかありません。再起動する前にもう一度書き込んでください。</value>
+  </data>
+  <data name="flash_stopped_before" xml:space="preserve">
+    <value>端末に何も書き込まれる前に停止しました。</value>
+  </data>
 </root>

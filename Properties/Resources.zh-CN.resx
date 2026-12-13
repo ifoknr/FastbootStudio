@@ -3646,4 +3646,13 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="ota_critical_parts" xml:space="preserve">
     <value>它还会写入引导加载程序和基带分区：{0}。如果其中任何一个不适用于这部手机，手机可能连 bootloader 都进不去。</value>
   </data>
+  <data name="flash_stopped_during" xml:space="preserve">
+    <value>你在写入 {0} 时停止了刷写。{0} 可能只写了一半：重启手机前请重新刷写。</value>
+  </data>
+  <data name="flash_stopped_between" xml:space="preserve">
+    <value>你在两个分区之间停止了刷写。没有分区只写了一半，但手机上只有部分更新：重启手机前请重新刷写。</value>
+  </data>
+  <data name="flash_stopped_before" xml:space="preserve">
+    <value>你在向手机写入任何内容之前停止了刷写。</value>
+  </data>
 </root>

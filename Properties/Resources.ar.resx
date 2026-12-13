@@ -3646,4 +3646,13 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="ota_critical_parts" xml:space="preserve">
     <value>تكتب كمان على أقسام البوت لودر والراديو: {0}. لو وحدة منها غلط لهالجوال، ممكن ما يوصل حتى للبوت لودر.</value>
   </data>
+  <data name="flash_stopped_during" xml:space="preserve">
+    <value>وقّفته أنت وهو يكتب {0}. ممكن يكون {0} نص مكتوب: فلّشه مرة ثانية قبل ما تعيد تشغيل الجوال.</value>
+  </data>
+  <data name="flash_stopped_between" xml:space="preserve">
+    <value>وقّفته أنت بين قسمين. ما في قسم نص مكتوب، بس الجوال فيه جزء من التحديث بس: فلّشه مرة ثانية قبل ما تعيد تشغيل الجوال.</value>
+  </data>
+  <data name="flash_stopped_before" xml:space="preserve">
+    <value>وقّفته أنت قبل ما ينكتب أي شي على الجوال.</value>
+  </data>
 </root>

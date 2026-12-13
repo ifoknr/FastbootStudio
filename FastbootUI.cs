@@ -1889,6 +1889,8 @@ namespace FastbootEnhance
                 int flashed = 0;
                 // The partitions written from the bootloader after fastbootd refused them, for the summary.
                 string fromBootloader = null;
+                // The partition fastboot is writing right now; null between writes. Named when the flash stops.
+                string writing = null;
 
                 try
                 {
@@ -1964,6 +1966,7 @@ namespace FastbootEnhance
                             {
                                 string target = queue.Peek();
                                 appendLog("Flashing " + target);
+                                writing = target;
 
                                 int? exitCode;
                                 output.Clear();
@@ -1987,6 +1990,7 @@ namespace FastbootEnhance
                                 if (exitCode != 0)
                                     return (exitCode, output.ToString());
                                 queue.Dequeue();
+                                writing = null;
                             }
 
                             flashed++;
@@ -2106,6 +2110,15 @@ namespace FastbootEnhance
                     }
                 }
 
+                // Stopped by the user: say what that left on the phone, as a stopped single command does.
+                if (error != null && cancel.IsCancellationRequested)
+                {
+                    error = writing != null ? string.Format(Properties.Resources.flash_stopped_during, writing)
+                        : flashed > 0 ? Properties.Resources.flash_stopped_between
+                        : Properties.Resources.flash_stopped_before;
+                    appendLog("flash stopped" + (writing != null ? " while writing " + writing : ""));
+                }
+
                 string summary = error;
                 int flashedCount = flashed;
                 string lateNames = fromBootloader;
@@ -2128,6 +2141,19 @@ namespace FastbootEnhance
                     LogStore.EndFile(logFile);
                     if (cur_serial == serial)
                         load_fastboot_vars();
+
+                    // After a stop or an unexpected error the queue may still show work in hand:
+                    // what was being written failed, and nothing after it was written.
+                    if (summary != null)
+                    {
+                        foreach (FlashRow row in rows)
+                        {
+                            if (row.Current == FlashRow.Stage.Flashing)
+                                row.Current = FlashRow.Stage.Failed;
+                            else if (row.Current != FlashRow.Stage.Flashed && row.Current != FlashRow.Stage.Failed)
+                                row.Current = FlashRow.Stage.NotWritten;
+                        }
+                    }
 
                     if (summary == null)
                     {

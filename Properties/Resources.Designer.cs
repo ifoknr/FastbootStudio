@@ -10372,5 +10372,32 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("ota_critical_parts", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopped by you while {0} was being written. {0} may be half-written: flash it again before restarting the phone..
+        /// </summary>
+        public static string flash_stopped_during {
+            get {
+                return ResourceManager.GetString("flash_stopped_during", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopped by you between two partitions. None is half-written, but the phone holds only part of the update: flash it again before restarting the phone..
+        /// </summary>
+        public static string flash_stopped_between {
+            get {
+                return ResourceManager.GetString("flash_stopped_between", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopped by you before anything was written to the phone..
+        /// </summary>
+        public static string flash_stopped_before {
+            get {
+                return ResourceManager.GetString("flash_stopped_before", resourceCulture);
+            }
+        }
     }
 }

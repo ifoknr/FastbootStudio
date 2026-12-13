@@ -3646,4 +3646,13 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="ota_critical_parts" xml:space="preserve">
     <value>It writes the bootloader and radio partitions too: {0}. If one of them is wrong for this phone, it may not reach even the bootloader.</value>
   </data>
+  <data name="flash_stopped_during" xml:space="preserve">
+    <value>Stopped by you while {0} was being written. {0} may be half-written: flash it again before restarting the phone.</value>
+  </data>
+  <data name="flash_stopped_between" xml:space="preserve">
+    <value>Stopped by you between two partitions. None is half-written, but the phone holds only part of the update: flash it again before restarting the phone.</value>
+  </data>
+  <data name="flash_stopped_before" xml:space="preserve">
+    <value>Stopped by you before anything was written to the phone.</value>
+  </data>
 </root>
