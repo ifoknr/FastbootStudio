@@ -3631,4 +3631,19 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="odin_flash_phone" xml:space="preserve">
     <value>الجوال: {0} على {1}</value>
   </data>
+  <data name="ota_other_device" xml:space="preserve">
+    <value>هالحزمة لـ {0}، بس الجوال يقول إنه {1}. حزمة جوال ثاني ممكن تخلي هالجوال ما يقلع. بعض الشركات تكتب اسم المعالج في الفاستبوت بدل اسم الجوال: لا تفلّش إلا إذا متأكد إن الحزمة لهالجوال.</value>
+  </data>
+  <data name="ota_device_not_said" xml:space="preserve">
+    <value>الحزمة ما تقول لأي جوال هي (payload.bin لحاله، أو الـ zip ما فيه metadata). تأكد بنفسك إنها لهالجوال ({0}).</value>
+  </data>
+  <data name="ota_phone_unknown" xml:space="preserve">
+    <value>الجوال ما عطى اسم المنتج، فما نقدر نتأكد إن الحزمة (لـ {0}) تناسبه.</value>
+  </data>
+  <data name="ota_older_patch" xml:space="preserve">
+    <value>باتش الأمان في الحزمة ({0}) أقدم من اللي في الجوال ({1}). الجوال اللي فيه حماية ضد الرجوع (anti-rollback) ممكن ما يقلع، أو يحتاج فورمات، بعد ما ترجع لنسخة أقدم.</value>
+  </data>
+  <data name="ota_critical_parts" xml:space="preserve">
+    <value>تكتب كمان على أقسام البوت لودر والراديو: {0}. لو وحدة منها غلط لهالجوال، ممكن ما يوصل حتى للبوت لودر.</value>
+  </data>
 </root>

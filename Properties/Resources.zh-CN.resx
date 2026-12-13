@@ -3631,4 +3631,19 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="odin_flash_phone" xml:space="preserve">
     <value>手机：{0}，端口 {1}</value>
   </data>
+  <data name="ota_other_device" xml:space="preserve">
+    <value>此包适用于 {0}，但手机报告自己是 {1}。用于其他手机的包可能导致这部手机无法启动。有些厂商在 fastboot 中报告的是芯片名而不是手机名：只有在确定此包适用于这部手机时才刷写。</value>
+  </data>
+  <data name="ota_device_not_said" xml:space="preserve">
+    <value>此包没有说明适用于哪部手机（单独的 payload.bin，或 zip 中没有 metadata）。请自行确认它适用于这部手机（{0}）。</value>
+  </data>
+  <data name="ota_phone_unknown" xml:space="preserve">
+    <value>手机没有报告产品名称，因此无法核对此包（适用于 {0}）。</value>
+  </data>
+  <data name="ota_older_patch" xml:space="preserve">
+    <value>此包的安全补丁（{0}）比手机上的（{1}）旧。带有防回滚保护的手机在降级后可能无法启动，或需要清除数据。</value>
+  </data>
+  <data name="ota_critical_parts" xml:space="preserve">
+    <value>它还会写入引导加载程序和基带分区：{0}。如果其中任何一个不适用于这部手机，手机可能连 bootloader 都进不去。</value>
+  </data>
 </root>

@@ -3631,4 +3631,19 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="odin_flash_phone" xml:space="preserve">
     <value>端末: {0} ({1})</value>
   </data>
+  <data name="ota_other_device" xml:space="preserve">
+    <value>このパッケージは {0} 用ですが、スマートフォンは {1} と報告しています。ほかの機種用のパッケージを書き込むと、この端末が起動しなくなる場合があります。fastboot で機種名ではなくチップ名を返すメーカーもあります。このパッケージがこの端末用だと確信できる場合にのみ書き込んでください。</value>
+  </data>
+  <data name="ota_device_not_said" xml:space="preserve">
+    <value>このパッケージにはどの機種用かが書かれていません (payload.bin のみ、または zip に metadata がない)。この端末 ({0}) 用であることを自分で確認してください。</value>
+  </data>
+  <data name="ota_phone_unknown" xml:space="preserve">
+    <value>端末が製品名を返さなかったため、パッケージ ({0} 用) と照合できません。</value>
+  </data>
+  <data name="ota_older_patch" xml:space="preserve">
+    <value>パッケージのセキュリティパッチ ({0}) は端末のもの ({1}) より古いです。ロールバック防止のある端末は、ダウングレード後に起動しない、またはデータ消去が必要になる場合があります。</value>
+  </data>
+  <data name="ota_critical_parts" xml:space="preserve">
+    <value>ブートローダーと無線のパーティションも書き込みます: {0}。どれかがこの端末に合わないと、ブートローダーにすら入れなくなる場合があります。</value>
+  </data>
 </root>

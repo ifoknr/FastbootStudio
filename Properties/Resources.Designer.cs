@@ -10327,5 +10327,50 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("odin_flash_phone", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This package is for {0}, but the phone says it is {1}. A package for another phone can leave this one unable to start. Some makers name the chip in fastboot instead of the phone: flash only if you are sure the package is for this phone..
+        /// </summary>
+        public static string ota_other_device {
+            get {
+                return ResourceManager.GetString("ota_other_device", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The package does not say which phone it is for (a payload.bin on its own, or no metadata in the zip). Check yourself that it is for this phone ({0})..
+        /// </summary>
+        public static string ota_device_not_said {
+            get {
+                return ResourceManager.GetString("ota_device_not_said", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The phone did not report its product name, so the package (for {0}) cannot be checked against it..
+        /// </summary>
+        public static string ota_phone_unknown {
+            get {
+                return ResourceManager.GetString("ota_phone_unknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The package's security patch ({0}) is older than the phone's ({1}). A phone with anti-rollback protection may refuse to start, or need a wipe, after going back..
+        /// </summary>
+        public static string ota_older_patch {
+            get {
+                return ResourceManager.GetString("ota_older_patch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It writes the bootloader and radio partitions too: {0}. If one of them is wrong for this phone, it may not reach even the bootloader..
+        /// </summary>
+        public static string ota_critical_parts {
+            get {
+                return ResourceManager.GetString("ota_critical_parts", resourceCulture);
+            }
+        }
     }
 }

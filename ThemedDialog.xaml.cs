@@ -104,7 +104,8 @@ namespace FastbootEnhance
             }
 
             // A summary with a point that can cost data: the main button waits for "I have read this".
-            if (needsAck)
+            // When a word must be typed as well, typing it is the acknowledgement.
+            if (needsAck && requiredWord == null)
             {
                 ack.Content = Properties.Resources.summary_ack;
                 ack.Visibility = Visibility.Visible;
@@ -353,13 +354,18 @@ namespace FastbootEnhance
         /// <summary>
         /// One question before a flash instead of several: what is written and to which phone
         /// (<paramref name="deviceLine"/>), then every point worth knowing. When a point can cost
-        /// data, the main button waits for the "I have read this" box. True to go ahead.
+        /// data, the main button waits for the "I have read this" box; with
+        /// <paramref name="requiredWord"/>, the yes is a slide unlocked by typing that word. True to go ahead.
         /// </summary>
-        public static bool Summary(string title, string text, string deviceLine, IList<SummaryItem> points, string goLabel)
+        public static bool Summary(string title, string text, string deviceLine, IList<SummaryItem> points, string goLabel,
+            string requiredWord = null)
         {
             bool destructive = points != null && points.Any(p => p.Destructive);
-            return show(text, title, MessageBoxButton.OKCancel, destructive ? Kind.Warning : Kind.Question,
-                MessageBoxResult.Cancel, null, goLabel, deviceLine, points) == MessageBoxResult.OK;
+            // With a word to type, the yes is the slide (it answers Yes, not OK).
+            MessageBoxResult answer = show(text, title, MessageBoxButton.OKCancel,
+                requiredWord != null ? Kind.Error : destructive ? Kind.Warning : Kind.Question,
+                MessageBoxResult.Cancel, requiredWord, goLabel, deviceLine, points);
+            return answer == MessageBoxResult.OK || (requiredWord != null && answer == MessageBoxResult.Yes);
         }
 
         static MessageBoxResult show(string text, string title, MessageBoxButton choice, Kind kind,

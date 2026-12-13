@@ -3631,4 +3631,19 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="odin_flash_phone" xml:space="preserve">
     <value>Phone: {0} on {1}</value>
   </data>
+  <data name="ota_other_device" xml:space="preserve">
+    <value>This package is for {0}, but the phone says it is {1}. A package for another phone can leave this one unable to start. Some makers name the chip in fastboot instead of the phone: flash only if you are sure the package is for this phone.</value>
+  </data>
+  <data name="ota_device_not_said" xml:space="preserve">
+    <value>The package does not say which phone it is for (a payload.bin on its own, or no metadata in the zip). Check yourself that it is for this phone ({0}).</value>
+  </data>
+  <data name="ota_phone_unknown" xml:space="preserve">
+    <value>The phone did not report its product name, so the package (for {0}) cannot be checked against it.</value>
+  </data>
+  <data name="ota_older_patch" xml:space="preserve">
+    <value>The package's security patch ({0}) is older than the phone's ({1}). A phone with anti-rollback protection may refuse to start, or need a wipe, after going back.</value>
+  </data>
+  <data name="ota_critical_parts" xml:space="preserve">
+    <value>It writes the bootloader and radio partitions too: {0}. If one of them is wrong for this phone, it may not reach even the bootloader.</value>
+  </data>
 </root>

@@ -1511,6 +1511,7 @@ namespace FastbootEnhance
         static void openPayloadThenFlash(string path, string serial)
         {
             PayloadFile opened = null;
+            OtaMetadata metadata = null;
             Exception failure = null;
 
             action_lock();
@@ -1527,6 +1528,16 @@ namespace FastbootEnhance
                     catch (Exception e)
                     {
                         failure = e;
+                        return;
+                    }
+                    // Which phone an OTA zip is for; a payload.bin says nothing, and that is said too.
+                    try
+                    {
+                        metadata = OtaMetadata.Read(path);
+                    }
+                    catch (Exception e)
+                    {
+                        appendLog("OTA metadata not read from " + path + ": " + e.Message);
                     }
                 }),
                 new Action(delegate
@@ -1548,7 +1559,7 @@ namespace FastbootEnhance
                             ThemedDialog.Show(Properties.Resources.flash_no_device);
                             return;
                         }
-                        handedOver = askThenFlash(path, serial, opened);
+                        handedOver = askThenFlash(path, serial, opened, metadata);
                     }
                     finally
                     {
@@ -1567,7 +1578,7 @@ namespace FastbootEnhance
         /// The checks and the one summary before a payload flash; starts the flash when the user
         /// goes ahead. True when the flash was started (it then owns the payload and the lock).
         /// </summary>
-        static bool askThenFlash(string path, string serial, PayloadFile opened)
+        static bool askThenFlash(string path, string serial, PayloadFile opened, OtaMetadata metadata)
         {
             MissingPartitions missing = findMissingPartitions(opened);
             if (missing.Unknown.Count > 0)
@@ -1582,6 +1593,21 @@ namespace FastbootEnhance
 
             // Everything worth knowing is gathered here and asked once, at the end.
             List<ThemedDialog.SummaryItem> points = new List<ThemedDialog.SummaryItem>();
+
+            // First: is the package for this phone, does it go back to an older patch, and which
+            // boot-chain and radio partitions it writes. Another phone's package needs its name typed.
+            string packagePatch = metadata?.PostSecurityPatchLevel
+                ?? (opened.Manifest != null && opened.Manifest.HasSecurityPatchLevel ? opened.Manifest.SecurityPatchLevel : null);
+            DeviceFacts seen = DeviceFacts.Recall(Settings.Get(DeviceFactsKey), serial);
+            string typedWord = null;
+            foreach (OtaCheckFinding check in OtaPackageCheck.Check(metadata, fastbootData.product, packagePatch, seen?.Patch,
+                opened.Partitions.Select(part => part.Name)))
+            {
+                appendLog("package check: " + check.Code + " " + string.Join(" / ", check.Values));
+                points.Add(new ThemedDialog.SummaryItem { Text = otaCheckText(check), Destructive = check.Destructive });
+                if (check.Code == OtaCheckCode.OtherDevice)
+                    typedWord = metadata.Devices[0];
+            }
             foreach (KeyValuePair<string, string> problem in vabStagingProblems())
                 points.Add(new ThemedDialog.SummaryItem { Text = problem.Key + "\n" + problem.Value, Destructive = true });
 
@@ -1662,7 +1688,7 @@ namespace FastbootEnhance
             string summary = string.Format(Properties.Resources.flash_summary, Path.GetFileName(path),
                 opened.Partitions.Count, Helper.byte2AUnit(total));
             if (!ThemedDialog.Summary(Properties.Resources.flash_summary_title, summary, deviceLine(), points,
-                    Properties.Resources.flash_summary_go))
+                    Properties.Resources.flash_summary_go, typedWord))
             {
                 appendLog("flash not confirmed");
                 return false;
@@ -1677,6 +1703,26 @@ namespace FastbootEnhance
 
             flashPayload(opened, serial, missing.Create, otherSlot);
             return true;
+        }
+
+        static string otaCheckText(OtaCheckFinding check)
+        {
+            IReadOnlyList<string> v = check.Values;
+            switch (check.Code)
+            {
+                case OtaCheckCode.OtherDevice:
+                    return string.Format(Properties.Resources.ota_other_device, Helper.ltrLatin(v[0]), Helper.ltrLatin(v[1]));
+                case OtaCheckCode.DeviceNotSaid:
+                    return string.Format(Properties.Resources.ota_device_not_said, Helper.ltrLatin(v[0]));
+                case OtaCheckCode.PhoneUnknown:
+                    return string.Format(Properties.Resources.ota_phone_unknown, Helper.ltrLatin(v[0]));
+                case OtaCheckCode.OlderPatchLevel:
+                    return string.Format(Properties.Resources.ota_older_patch, Helper.ltr(v[0]), Helper.ltr(v[1]));
+                case OtaCheckCode.CriticalPartitions:
+                    return string.Format(Properties.Resources.ota_critical_parts, Helper.ltrLatin(v[0]));
+                default:
+                    return check.Code.ToString();
+            }
         }
 
         /// <summary>
