@@ -39,6 +39,9 @@ namespace FastbootEnhance
             public bool Destructive { get; set; }
         }
 
+        /// <summary>Set by the first button pressed; later presses (during the fade-out) are ignored.</summary>
+        bool answered;
+
         ThemedDialog(string text, string title, MessageBoxButton choice, Kind kind, MessageBoxResult defaultResult,
             string requiredWord = null, string mainLabel = null, string deviceLine = null, IList<SummaryItem> points = null,
             string slideLabel = null)
@@ -214,6 +217,10 @@ namespace FastbootEnhance
 
                 button.Click += delegate
                 {
+                    // The first answer stands: the dialog is still on screen while it fades out.
+                    if (answered)
+                        return;
+                    answered = true;
                     result = value;
                     Close();
                 };

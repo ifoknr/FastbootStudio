@@ -131,6 +131,9 @@ namespace FastbootEnhance
             };
 
             bool leaving = false, left = false;
+            // While it fades out the dialog has already been answered: a second click or key
+            // press then must not change the answer.
+            window.PreviewKeyDown += (sender, e) => { if (leaving) e.Handled = true; };
             // Hooked once the window exists, so it runs after the window's own Closing guards
             // (a running installer, a phone mid-session) and sees their e.Cancel.
             window.SourceInitialized += delegate { window.Closing += (sender, e) =>
@@ -141,6 +144,7 @@ namespace FastbootEnhance
                 if (leaving)
                     return;
                 leaving = true;
+                content.IsHitTestVisible = false;
                 Duration time = TimeSpan.FromMilliseconds(140);
                 DoubleAnimation fade = new DoubleAnimation(0, time) { EasingFunction = EaseIn };
                 fade.Completed += delegate
@@ -151,6 +155,7 @@ namespace FastbootEnhance
                     {
                         // Something else kept the window open (a busy guard): show it again.
                         left = leaving = false;
+                        content.IsHitTestVisible = true;
                         content.BeginAnimation(UIElement.OpacityProperty, null);
                         scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
                         scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
