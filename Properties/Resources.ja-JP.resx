@@ -3661,4 +3661,7 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="backup_fb_many" xml:space="preserve">
     <value>fastboot のスマートフォンが複数あります: {0}。コマンドが正しい端末に届くよう、先にほかの端末を外してください。</value>
   </data>
+  <data name="confirm_close_page" xml:space="preserve">
+    <value>まだ処理中です: {0}。今閉じると処理が止まり、未完成のファイルは削除されます。閉じますか？</value>
+  </data>
 </root>

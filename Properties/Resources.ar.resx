@@ -3661,4 +3661,7 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="backup_fb_many" xml:space="preserve">
     <value>فيه أكثر من جوال في الفاستبوت: {0}. فصّل الباقين أول، عشان الأمر يوصل للجوال الصح.</value>
   </data>
+  <data name="confirm_close_page" xml:space="preserve">
+    <value>للحين شغّالة: {0}. لو سكّرت الحين توقف وتنحذف الملفات اللي ما اكتملت. تبي تسكّر؟</value>
+  </data>
 </root>

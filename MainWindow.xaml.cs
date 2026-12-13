@@ -144,7 +144,15 @@ namespace FastbootEnhance
                 return string.Format(Properties.Resources.confirm_close_terminal, Helper.ltr(shortCommand(TerminalUI.runningLine)));
             if (Busy.Is(Busy.Job.Backup))
                 return Properties.Resources.confirm_close_backup;
-            return Busy.Any ? Properties.Resources.confirm_close_extracting : null;
+            if (Busy.Is(Busy.Job.BackupFastboot))
+                return string.Format(Properties.Resources.confirm_close_fastboot, Busy.Name(Busy.Job.BackupFastboot));
+            if (!Busy.Any)
+                return null;
+            // The Payload Dumper alone says what it is doing; the other pages (Super, Samsung,
+            // Image Tools) are named, so the question is not a guess.
+            if (Busy.Is(Busy.Job.Payload) && Busy.Names == Busy.Name(Busy.Job.Payload))
+                return Properties.Resources.confirm_close_extracting;
+            return string.Format(Properties.Resources.confirm_close_page, Busy.Names);
         }
 
         static string shortCommand(string command)

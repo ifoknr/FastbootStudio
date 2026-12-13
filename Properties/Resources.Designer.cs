@@ -10417,5 +10417,14 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("backup_fb_many", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Still working: {0}. Closing now stops it and removes the unfinished files. Close anyway?.
+        /// </summary>
+        public static string confirm_close_page {
+            get {
+                return ResourceManager.GetString("confirm_close_page", resourceCulture);
+            }
+        }
     }
 }

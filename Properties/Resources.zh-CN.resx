@@ -3661,4 +3661,7 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="backup_fb_many" xml:space="preserve">
     <value>有不止一部手机处于 fastboot：{0}。请先拔掉其他手机，以确保命令发送到正确的手机。</value>
   </data>
+  <data name="confirm_close_page" xml:space="preserve">
+    <value>仍在运行：{0}。现在关闭会停止它并删除未完成的文件。仍要关闭吗？</value>
+  </data>
 </root>

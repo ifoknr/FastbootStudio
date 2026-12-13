@@ -3661,4 +3661,7 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="backup_fb_many" xml:space="preserve">
     <value>More than one phone is in fastboot: {0}. Unplug the others first, so the command reaches the right phone.</value>
   </data>
+  <data name="confirm_close_page" xml:space="preserve">
+    <value>Still working: {0}. Closing now stops it and removes the unfinished files. Close anyway?</value>
+  </data>
 </root>
