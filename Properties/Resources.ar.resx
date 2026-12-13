@@ -154,10 +154,10 @@
     <value>الأقسام المؤقتة التي أنشأها تحديث النظام (Virtual A/B) موجودة على الجهاز. المتابعة بالقوة قد تُفشل التفليش لعدم كفاية المساحة في قسم super، وقد يتعطّل الجهاز.</value>
   </data>
   <data name="fastboot_cow_exist_str2" xml:space="preserve">
-    <value>( إذا لم يكن هناك تحديث جارٍ، يمكنك حذف الأقسام المؤقتة المنتهية بـ "cow" يدويًا لإزالة هذا التحذير )</value>
+    <value>( إذا ما فيه تحديث شغّال، تقدر تحذف الأقسام المؤقتة اللي تنتهي بـ "cow" بيدك عشان يروح هالتحذير )</value>
   </data>
   <data name="fastboot_cow_exist_str3" xml:space="preserve">
-    <value>هل تريد المتابعة؟</value>
+    <value>تبي تكمّل؟</value>
   </data>
   <data name="fastboot_create_dynamic_partition" xml:space="preserve">
     <value>إنشاء قسم منطقي جديد</value>
@@ -286,7 +286,7 @@
     <value>عرض السجل</value>
   </data>
   <data name="fastboot_target_partition_not_selected" xml:space="preserve">
-    <value>لم يتم اختيار القسم بعد.</value>
+    <value>ما اخترت القسم للحين.</value>
   </data>
   <data name="fastboot_unknown_partition_str0" xml:space="preserve">
     <value>الأقسام التالية المراد تفليشها قد تكون غير معروفة:</value>
@@ -319,7 +319,7 @@
     <value>( يمكنك إعادة تشغيل الجهاز إلى النظام والانتظار قليلًا حتى يكتمل التحديث )</value>
   </data>
   <data name="fastboot_vab_staging_str3" xml:space="preserve">
-    <value>هل تريد المتابعة؟</value>
+    <value>تبي تكمّل؟</value>
   </data>
   <data name="fastboot_vbmeta_disable_verify" xml:space="preserve">
     <value>تعطيل dm-verity وتحقق AVB في vbmeta هذا (‎--disable-verity --disable-verification)؟
@@ -405,7 +405,7 @@
     <value>لا توجد بيانات أقسام ديناميكية</value>
   </data>
   <data name="payload_no_file_str" xml:space="preserve">
-    <value>لم يتم اختيار ملف payload. اضغط زر استعراض أو اسحب ملفًا إلى هنا.</value>
+    <value>ما اخترت ملف payload. اضغط استعراض أو اسحب الملف هنا.</value>
   </data>
   <data name="payload_partitions" xml:space="preserve">
     <value>الأقسام</value>
@@ -450,7 +450,7 @@
     <value>اللقطات مفعّلة: </value>
   </data>
   <data name="payload_target_partition_not_selected" xml:space="preserve">
-    <value>لم يتم اختيار الأقسام المراد استخراجها بعد.</value>
+    <value>ما اخترت الأقسام اللي تبي تستخرجها للحين.</value>
   </data>
   <data name="payload_timestamp" xml:space="preserve">
     <value>التاريخ</value>
@@ -549,7 +549,7 @@
     <value>تُستخرج كل الصور بالتوازي ويُتحقق منها قبل كتابة أي شيء على الجهاز</value>
   </data>
   <data name="flash_no_payload" xml:space="preserve">
-    <value>لم يتم اختيار payload</value>
+    <value>ما اخترت payload</value>
   </data>
   <data name="flash_no_device" xml:space="preserve">
     <value>اختر جهازًا من صفحة الجهاز أولًا.</value>
@@ -663,16 +663,16 @@
     <value>محرك Payload: يدعم zstd و xz و bzip2، والعمليات متعددة النطاقات، والاستخراج المتوازي مع التحقق بـ SHA-256</value>
   </data>
   <data name="confirm_title" xml:space="preserve">
-    <value>هل أنت متأكد؟</value>
+    <value>متأكد؟</value>
   </data>
   <data name="confirm_erase" xml:space="preserve">
-    <value>مسح القسم "{0}"؟ سيُحذف كل ما فيه.</value>
+    <value>تبي تمسح القسم "{0}"؟ كل اللي فيه بيروح.</value>
   </data>
   <data name="confirm_delete" xml:space="preserve">
     <value>حذف القسم المنطقي "{0}" من super؟ لا يمكن التراجع عن ذلك.</value>
   </data>
   <data name="confirm_close_flashing" xml:space="preserve">
-    <value>يجري الآن تفليش payload. الإغلاق سيوقفه في المنتصف وقد يصبح الجهاز غير قابل للإقلاع. هل تريد الإغلاق؟</value>
+    <value>التفليش من الـ payload شغّال الحين. لو سكّرت بيوقف في النص، وممكن الجهاز ما يقلع. تبي تسكّر؟</value>
   </data>
   <data name="extract_incomplete" xml:space="preserve">
     <value>بعض الصور غير مكتملة: العمليات التي لا يدعمها هذا الإصدار تُركت أصفارًا، ولم يُتحقق من هذه الصور.</value>
@@ -681,14 +681,14 @@
     <value>تم تخطي {0} عملية، دون تحقق</value>
   </data>
   <data name="confirm_close_extracting" xml:space="preserve">
-    <value>يجري الآن استخراج الصور. الإغلاق سيوقف الاستخراج ويحذف الملفات غير المكتملة. هل تريد الإغلاق؟</value>
+    <value>استخراج الصور شغّال الحين. لو سكّرت بيوقف الاستخراج وتنحذف الملفات اللي ما كملت. تبي تسكّر؟</value>
   </data>
   <data name="flash_unverified" xml:space="preserve">
-    <value>هذه الأقسام لا تحمل بصمة SHA-256 في الـ payload، لذلك لا يمكن التحقق من صورها قبل كتابتها:
+    <value>هذي الأقسام ما لها بصمة SHA-256 في الـ payload، فما نقدر نتحقق من صورها قبل ما تنكتب:
 
 {0}
 
-هل تريد تفليشها على أي حال؟</value>
+تبي تفلّشها على كل حال؟</value>
   </data>
   <data name="cancel" xml:space="preserve">
     <value>إلغاء</value>
@@ -817,11 +817,11 @@
     <value>حدد الأقسام المراد نسخها أولًا، أو اضغط "تحديد المهم".</value>
   </data>
   <data name="backup_large_warning" xml:space="preserve">
-    <value>هذه الأقسام كبيرة وستأخذ وقتًا ومساحة كبيرة على القرص:
+    <value>هذي الأقسام كبيرة وبتاخذ وقت ومساحة واجد على القرص:
 
 {0}
 
-هل تريد نسخها على أي حال؟</value>
+تبي تنسخها على كل حال؟</value>
   </data>
   <data name="backup_short_read" xml:space="preserve">
     <value>تمت قراءة {0} من {1}؛ توقف الجهاز عن الإرسال (رفض الصلاحية أو انقطع الاتصال)</value>
@@ -1122,11 +1122,11 @@
     <value>التحويل إلى sparse يخزّن الكتل المتكررة كسجل واحد، وهي الصيغة التي يستخدمها fastboot وصور المصنع. الناتج مطابق لأداة img2simg من AOSP بايت بايت.</value>
   </data>
   <data name="images_overwrite" xml:space="preserve">
-    <value>هذه الملفات موجودة وسيتم استبدالها:
+    <value>هذي الملفات موجودة وبتنستبدل:
 
 {0}
 
-هل تريد المتابعة؟</value>
+تبي تكمّل؟</value>
   </data>
   <data name="images_done_in" xml:space="preserve">
     <value>تم خلال {0} ث</value>
@@ -1392,7 +1392,7 @@
     <value>تم تخطي {0} ملفات ليست صور أنظمة ملفات: {1}</value>
   </data>
   <data name="super_folder_none" xml:space="preserve">
-    <value>لم يتم العثور على صور أقسام في هذا المجلد.</value>
+    <value>ما لقينا صور أقسام في هالمجلد.</value>
   </data>
   <data name="super_clear_confirm" xml:space="preserve">
     <value>إزالة جميع صور الأقسام من القائمة؟</value>
@@ -2316,7 +2316,7 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
     <value>إغلاق</value>
   </data>
   <data name="update_failed_title" xml:space="preserve">
-    <value>لم يتم تحميل التحديث</value>
+    <value>ما تحمّل التحديث</value>
   </data>
   <data name="update_hash_mismatch" xml:space="preserve">
     <value>الملف اللي تحمّل ما يطابق بصمته SHA-256، فانحذف. جرّب مرة ثانية، أو حمّله من صفحة الإصدار.</value>
