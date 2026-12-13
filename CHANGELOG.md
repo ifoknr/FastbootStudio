@@ -4,6 +4,22 @@
 
 <!-- The "## vX.Y.Z" section is the release notes and the Telegram post (.github/scripts/telegram-release.sh): Arabic bullets, then "**English**" and the same bullets in English. Keep it short. -->
 
+## v3.2.0
+- الكمبيوتر ما ينام وهو يكتب على الجوال
+- يتأكد إن حزمة التحديث لنفس الجوال
+- الروت يفحص الصورة ويرفض لو فيه أكثر من جوال
+- سؤال أودين صار تحذير يذكر الجوال
+- سجل لكل تفليش، والنسخ ما يترك ملف ناقص
+- إصلاحات: الطرفية، الإيقاف، الترجمات
+
+**English**
+- The PC stays awake while writing to a phone
+- An OTA is checked against the phone
+- Root checks the image; refuses with two phones
+- Odin's last question is a warning naming the phone
+- A log for every flash; no half-written copies
+- Fixes: Terminal, Stop, translations
+
 ## v3.1.0
 - شكل جديد بالنعناعي والفحمي، وأيقونة جديدة: فلاشة USB زجاجية
 - «اسحب للتأكيد» للأوامر الخطيرة مثل مسح persist

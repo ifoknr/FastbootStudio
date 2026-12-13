@@ -12,9 +12,9 @@ namespace FastbootEnhance
     public partial class MainWindow : Window
     {
         public static MainWindow THIS;
-        internal const string version = "3.1.0";
+        internal const string version = "3.2.0";
 
-        /// <summary>"v3.1.0", for the rail and About.</summary>
+        /// <summary>"v3.2.0", for the rail and About.</summary>
         public static string versionLabel => "v" + version + (isTestBuild ? " · " + Properties.Resources.version_test_build : "");
 
         /// <summary>A version with a dash ("3.1.0-beta.1") is a test build, and is shown as one.</summary>
