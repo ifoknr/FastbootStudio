@@ -23,7 +23,15 @@ reach for every day: a safe OTA flasher, image tools that replace `simg2img` / `
 Everything runs inside the app, in managed code, with no Python, no Linux tools and
 nothing to install.
 
-## What's new in 3.0
+## What's new in 3.1
+
+- **A new mint and charcoal look**, and a new icon: a glass USB stick.
+- **Slide to Confirm** for the dangerous actions, such as erasing persist.
+- **Smoother motion** for buttons, pages and dialogs.
+- **A new About page**, find in the logs, and a compact density.
+- **Fixes** in backup, Payload, Odin and updates.
+
+## New in 3.0
 
 <p align="center">
   <img src="docs/screenshots/11-flash.png" alt="Flashing an OTA, dark" width="49%">
