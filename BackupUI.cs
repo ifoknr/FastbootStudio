@@ -164,10 +164,11 @@ namespace FastbootEnhance
 
         static void pollDevices()
         {
+            int paceTick = 0;
             while (true)
             {
                 Thread.Sleep(2000);
-                if (!pageVisible)
+                if (!pageVisible || Pace.Skip(ref paceTick))
                     continue;
 
                 List<AdbDevice> found;

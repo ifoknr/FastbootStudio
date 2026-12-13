@@ -88,7 +88,13 @@ namespace FastbootEnhance
                     e.Handled = true;
                 }
             };
-            poll.Tick += delegate { scan(); };
+            // Slower while the app is in the background, not at all while it is minimised.
+            int paceTick = 0;
+            poll.Tick += delegate
+            {
+                if (!Pace.Skip(ref paceTick))
+                    scan();
+            };
 
             // On a short screen (768 px) the partition table gives up some of its height, so the
             // dialog's buttons do not end up under the taskbar.

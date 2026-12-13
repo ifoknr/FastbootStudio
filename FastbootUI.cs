@@ -171,6 +171,7 @@ namespace FastbootEnhance
 
         static void devicesListRefresher()
         {
+            int paceTick = 0;
             while (true)
             {
                 Thread.Sleep(1000);
@@ -178,8 +179,17 @@ namespace FastbootEnhance
                 if (cur_status == FastbootStatus.show_actions)
                     continue;
 
+                // Slower while the app is in the background, not at all while it is minimised.
+                if (Pace.Skip(ref paceTick))
+                    continue;
+
                 if (adbPolling && ++adbTick % 3 == 0)
                     pollAdbPhones();
+
+                // Another page's fastboot (the Root page, the Terminal) has a phone: a second
+                // fastboot beside it could disturb a write, as the Backup page's poll knows.
+                if (Busy.Fastboot() != null)
+                    continue;
 
                 List<fastboot_devices_row> tmp;
                 try

@@ -26,6 +26,8 @@ namespace FastbootEnhance
             THIS = this;
             FlowDirection = Languages.Flow;
             ThemedWindow.Attach(this);
+            // The background polls slow down while the app is not in front.
+            Pace.Attach(this);
             // Back where it was last time: monitor, position, size, maximised.
             WindowPlace.Attach(this);
 
