@@ -186,6 +186,9 @@ namespace FastbootEnhance
                 p += 0.25;
             else if (e.Key == back)
                 p -= 0.25;
+            // Intentional: Enter, Space and End complete the slide, as pressing the old focused
+            // button did. The control is disabled until the typed word matches, so the keyboard
+            // passes the same guards as a drag.
             else if (e.Key == Key.Enter || e.Key == Key.Space || e.Key == Key.End)
                 p = 1;
             else if (e.Key == Key.Home || e.Key == Key.Escape && p > 0)

@@ -1,7 +1,9 @@
 <UserControl x:Class="FastbootEnhance.SlideToConfirm"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Height="56" Width="280" Focusable="True" FocusVisualStyle="{x:Null}" Cursor="Hand">
+             Height="56" MinWidth="280" MaxWidth="440" Focusable="True" FocusVisualStyle="{x:Null}" Cursor="Hand">
+    <!-- The width fits the label between 280 and 440; a longer label (a long partition name in
+         Arabic) ends in an ellipsis rather than running under the knob. -->
     <!-- Slide to Confirm: drag the knob to the end side. It locks at 85% and springs back when
          let go before that. FlowDirection mirrors it for Arabic (the knob starts on the right). -->
     <Grid x:Name="track_root">

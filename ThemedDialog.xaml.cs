@@ -151,9 +151,15 @@ namespace FastbootEnhance
                 IsEnabled = false,
             };
             buttons.Children.Add(slide);
+            // While the knob lands, Escape, Alt+F4 and the other buttons can't close the dialog,
+            // and the answer becomes Yes only when the dialog closes itself after the landing.
+            bool landing = false;
+            Closing += (sender, e) => { if (landing) e.Cancel = true; };
             slide.Confirmed += delegate
             {
-                result = MessageBoxResult.Yes;
+                landing = true;
+                foreach (Button other in buttons.Children.OfType<Button>())
+                    other.IsEnabled = false;
                 // A moment for the knob to land before the dialog leaves.
                 System.Windows.Threading.DispatcherTimer wait = new System.Windows.Threading.DispatcherTimer
                 {
@@ -162,6 +168,8 @@ namespace FastbootEnhance
                 wait.Tick += delegate
                 {
                     wait.Stop();
+                    landing = false;
+                    result = MessageBoxResult.Yes;
                     Close();
                 };
                 wait.Start();

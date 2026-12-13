@@ -233,6 +233,10 @@ namespace FastbootEnhance
             bar_quick_payload.Click += delegate { pressOn(payload_tab, payload_load_btn); };
         }
 
+        /// <remarks>
+        /// Only for buttons that open a file picker or a page. Never pass a button that writes to,
+        /// erases or reboots the device: a quick action must never be a shortcut past a check.
+        /// </remarks>
         void pressOn(System.Windows.Controls.TabItem tab, System.Windows.Controls.Button button)
         {
             main_tabs.SelectedItem = tab;
