@@ -11,6 +11,8 @@ namespace FastbootEnhance
     /// Finds Samsung phones in Download mode and opens their port. FASTBOOT_STUDIO_FAKE_ODIN
     /// answers for tests instead of Windows: "phone", "noinfo" (no device information),
     /// "silent" (no answer to the handshake), "busy" (port taken), "nodriver" or "none".
+    /// The stand-in exists only in a build made with -p:TestHooks=true (the screenshot run):
+    /// in the app people download, no variable can put a pretend phone in front of a flash.
     /// </summary>
     static class OdinUI
     {
@@ -25,7 +27,11 @@ namespace FastbootEnhance
             public bool SeenWithoutPort;
         }
 
+#if TEST_HOOKS
         static string standIn => Environment.GetEnvironmentVariable(StandInVariable)?.Trim().ToLowerInvariant();
+#else
+        static string standIn => null;
+#endif
 
         public static Scan Find()
         {

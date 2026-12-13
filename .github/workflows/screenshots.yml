@@ -45,7 +45,7 @@ jobs:
       - name: Publish app
         run: >
           dotnet publish FastbootEnhance.csproj -c Release -r win-x64
-          --self-contained true -p:PublishSingleFile=true -o publish
+          --self-contained true -p:PublishSingleFile=true -p:TestHooks=true -o publish
 
       - name: Generate sample OTA
         run: dotnet run --project tools/FastbootEnhance.SampleGen -c Release -- sample

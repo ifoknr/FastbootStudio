@@ -459,10 +459,13 @@ namespace FastbootEnhance
             scan();
             poll.Start();
 
+#if TEST_HOOKS
             // Tests choose files without the dialog: FASTBOOT_STUDIO_FAKE_ODIN_FILES, paths split by |.
+            // Only in a build made with -p:TestHooks=true, as the Odin stand-in (OdinUI).
             string standIn = Environment.GetEnvironmentVariable("FASTBOOT_STUDIO_FAKE_ODIN_FILES");
             if (!string.IsNullOrEmpty(standIn) && sources == null)
                 readFiles(standIn.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
+#endif
         }
 
         void showFlashStatus(OdinUI.Scan scan)

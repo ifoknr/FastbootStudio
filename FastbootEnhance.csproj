@@ -40,6 +40,12 @@
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- Test hooks (the Odin stand-in, FASTBOOT_STUDIO_FAKE_ODIN and _FILES) are compiled in
+       only for the screenshot run: dotnet publish ... -p:TestHooks=true. -->
+  <PropertyGroup Condition="'$(TestHooks)' == 'true'">
+    <DefineConstants>$(DefineConstants);TEST_HOOKS</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="src\FastbootEnhance.Core\FastbootEnhance.Core.csproj" />
   </ItemGroup>
