@@ -43,6 +43,17 @@ namespace FastbootEnhance
             }
 
             DispatcherUnhandledException += onDispatcherException;
+
+            // Signing out or shutting down mid-write would cut the write: refused while one runs.
+            // KeepAwake has told Windows why, so the shutdown screen names the app and the reason.
+            SessionEnding += (sender, args) =>
+            {
+                if (!KeepAwake.Holding)
+                    return;
+                args.Cancel = true;
+                LogStore.Append("Windows asked to " + (args.ReasonSessionEnding == ReasonSessionEnding.Logoff ? "sign out" : "shut down")
+                    + "; refused while writing to a phone (" + Busy.Names + ")");
+            };
             AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
                 writeCrashLog("background thread", args.ExceptionObject as Exception);
             TaskScheduler.UnobservedTaskException += (sender, args) =>

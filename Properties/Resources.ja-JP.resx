@@ -3655,4 +3655,7 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="flash_stopped_before" xml:space="preserve">
     <value>端末に何も書き込まれる前に停止しました。</value>
   </data>
+  <data name="shutdown_block_reason" xml:space="preserve">
+    <value>スマートフォンに書き込み中です。今電源を切ると、起動しなくなる場合があります。</value>
+  </data>
 </root>

@@ -3655,4 +3655,7 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="flash_stopped_before" xml:space="preserve">
     <value>Stopped by you before anything was written to the phone.</value>
   </data>
+  <data name="shutdown_block_reason" xml:space="preserve">
+    <value>Writing to a phone. Turning off now can leave it unable to start.</value>
+  </data>
 </root>

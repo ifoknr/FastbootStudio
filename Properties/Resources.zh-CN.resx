@@ -3655,4 +3655,7 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="flash_stopped_before" xml:space="preserve">
     <value>你在向手机写入任何内容之前停止了刷写。</value>
   </data>
+  <data name="shutdown_block_reason" xml:space="preserve">
+    <value>正在写入手机。现在关机可能导致手机无法启动。</value>
+  </data>
 </root>

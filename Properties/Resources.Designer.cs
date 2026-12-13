@@ -10399,5 +10399,14 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("flash_stopped_before", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Writing to a phone. Turning off now can leave it unable to start..
+        /// </summary>
+        public static string shutdown_block_reason {
+            get {
+                return ResourceManager.GetString("shutdown_block_reason", resourceCulture);
+            }
+        }
     }
 }

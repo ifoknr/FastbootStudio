@@ -45,15 +45,24 @@ namespace FastbootEnhance
         static readonly object gate = new object();
         static readonly HashSet<Job> running = new HashSet<Job>();
 
+        /// <summary>
+        /// The jobs that write to a phone (or may: a Terminal fastboot command, a backup's adb
+        /// session): while one runs, Windows is kept awake and a shutdown is held up (KeepAwake).
+        /// </summary>
+        static readonly Job[] WritingJobs = { Job.Flash, Job.RootFlash, Job.Odin, Job.Backup, Job.TerminalFastboot };
+
         public static void Set(Job job, bool on)
         {
+            bool writing;
             lock (gate)
             {
                 if (on)
                     running.Add(job);
                 else
                     running.Remove(job);
+                writing = WritingJobs.Any(running.Contains);
             }
+            KeepAwake.Update(writing);
         }
 
         public static bool Is(Job job)
