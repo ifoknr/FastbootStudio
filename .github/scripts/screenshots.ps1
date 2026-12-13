@@ -230,9 +230,22 @@ function Choose-File([string] $path, [string] $what) {
 }
 
 # Presses a dialog button by its label, for questions where the first button is not the answer.
+# A button of a dialog by its name. When a typed word guards the yes, the Yes button is
+# replaced by a Slide to Confirm (a button to UI Automation, its class SlideToConfirm): asked
+# for 'Yes', that slide is returned when no button carries the name.
+function Dialog-Button($dialog, [string] $label) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $Type::Button)
+    $all = @($dialog.FindAll($Scope::Descendants, $cond))
+    $button = $all | Where-Object { $_.Current.Name -eq $label } | Select-Object -First 1
+    if ($null -eq $button -and $label -eq 'Yes') {
+        $button = $all | Where-Object { $_.Current.ClassName -eq 'SlideToConfirm' } | Select-Object -First 1
+    }
+    return $button
+}
+
 function Answer-Dialog($dialog, [string] $label) {
     $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $Type::Button)
-    $button = @($dialog.FindAll($Scope::Descendants, $cond)) | Where-Object { $_.Current.Name -eq $label } | Select-Object -First 1
+    $button = Dialog-Button $dialog $label
     if ($null -eq $button) { Fail "the dialog has no '$label' button" }
     $handle = $dialog.Current.NativeWindowHandle
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -509,10 +522,6 @@ function Filter-Partitions([string] $name) {
     Select-Item (Rows $list)[0]
 }
 
-function Dialog-Button($dialog, [string] $label) {
-    $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $Type::Button)
-    return @($dialog.FindAll($Scope::Descendants, $cond)) | Where-Object { $_.Current.Name -eq $label } | Select-Object -First 1
-}
 
 # The stand-in sits in fastbootd with system_b, vendor_b... at size 0, as after a factory super.
 # Counts start here: flashing the OTA above may have sent some of these commands already.
