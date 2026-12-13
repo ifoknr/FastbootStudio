@@ -3598,4 +3598,22 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="density_compact" xml:space="preserve">
     <value>コンパクト</value>
   </data>
+  <data name="quick_action" xml:space="preserve">
+    <value>クイック操作</value>
+  </data>
+  <data name="quick_open_payload" xml:space="preserve">
+    <value>payload.bin を開く</value>
+  </data>
+  <data name="slide_confirm" xml:space="preserve">
+    <value>スライドして確認</value>
+  </data>
+  <data name="slide_erase" xml:space="preserve">
+    <value>スライドして {0} を消去</value>
+  </data>
+  <data name="slide_confirm_help" xml:space="preserve">
+    <value>端までドラッグするか、Enter を押してください</value>
+  </data>
+  <data name="flash_progress_label" xml:space="preserve">
+    <value>書き込みの進行状況</value>
+  </data>
 </root>
