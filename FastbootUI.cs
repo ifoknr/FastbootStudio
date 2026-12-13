@@ -996,7 +996,15 @@ namespace FastbootEnhance
                 }
                 string text = string.Join(" · ", new[] { fastbootVersion != null ? "fastboot " + fastbootVersion : null,
                     adbVersion != null ? "adb " + adbVersion : null }.Where(v => v != null));
-                MainWindow.THIS.Dispatcher.BeginInvoke(new Action(delegate { MainWindow.THIS.status_tools.Text = text; }));
+                // Both report the platform-tools release they came with (fastboot's own version,
+                // adb's "Version" line), so About shows the one actually bundled, not a fixed number.
+                string platformTools = fastbootVersion ?? adbVersion;
+                MainWindow.THIS.Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    MainWindow.THIS.status_tools.Text = text;
+                    if (platformTools != null)
+                        MainWindow.THIS.about_tools_version.Text = "platform-tools " + platformTools;
+                }));
             });
             reader.IsBackground = true;
             reader.Start();

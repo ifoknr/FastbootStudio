@@ -2070,7 +2070,7 @@
                                     <TextBlock Grid.Row="1" Foreground="{StaticResource Dim}" Margin="0,0,12,6" Text="{x:Static props:Resources.about_checks}"/>
                                     <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="SHA-256 · MD5 · AVB"/>
                                     <TextBlock Grid.Row="2" Foreground="{StaticResource Dim}" Margin="0,0,12,6" Text="{x:Static props:Resources.about_tools}"/>
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="platform-tools 37.0.1"/>
+                                    <TextBlock x:Name="about_tools_version" Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="platform-tools"/>
                                     <TextBlock Grid.Row="3" Foreground="{StaticResource Dim}" Margin="0,0,12,0" Text="{x:Static props:Resources.nav_samsung}"/>
                                     <TextBlock Grid.Row="3" Grid.Column="1" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="Odin protocol v4"/>
                                 </Grid>
