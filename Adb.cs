@@ -65,6 +65,10 @@ namespace FastbootEnhance
                 using (System.Net.Sockets.TcpClient client = new System.Net.Sockets.TcpClient())
                 {
                     Task connect = client.ConnectAsync(System.Net.IPAddress.Loopback, port);
+                    // After a timeout the client is closed under the connect, which then fails on
+                    // its own; reading its exception keeps that from surfacing as unhandled.
+                    connect.ContinueWith(t => { _ = t.Exception; },
+                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
                     return connect.Wait(TimeSpan.FromMilliseconds(500)) && client.Connected;
                 }
             }
