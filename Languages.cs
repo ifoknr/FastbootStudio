@@ -51,7 +51,12 @@ namespace FastbootEnhance
             ?? All.FirstOrDefault(o => o.Code.StartsWith(Current.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase))
             ?? All[0];
 
-        public static bool RightToLeft => Current.TextInfo.IsRightToLeft;
+        /// <summary>
+        /// Whether the interface is laid out right to left. Taken from the language actually
+        /// shown (<see cref="CurrentOption"/>), not from Windows': on a Hebrew, Persian or Urdu
+        /// Windows the app shows English, which must not be mirrored.
+        /// </summary>
+        public static bool RightToLeft { get; private set; }
 
         public static FlowDirection Flow => RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
@@ -75,6 +80,7 @@ namespace FastbootEnhance
             }
 
             Current = culture;
+            RightToLeft = CultureInfo.GetCultureInfo(CurrentOption.Code).TextInfo.IsRightToLeft;
             Thread.CurrentThread.CurrentUICulture = culture;
             CultureInfo.DefaultThreadCurrentUICulture = culture;
             Properties.Resources.Culture = culture;
