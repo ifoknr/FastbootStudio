@@ -1330,8 +1330,10 @@ namespace FastbootEnhance
             Exception failure = null;
             // Locked, and the phone remembered: while the image is read nothing else may run,
             // and if the phone was removed or swapped meanwhile the flash does not start.
+            // Restart and Disconnect too: they sit outside what action_lock covers.
             string serial = cur_serial;
             action_lock();
+            setBarBusy(true);
             Helper.offloadAndRun(delegate
             {
                 try
@@ -1345,6 +1347,7 @@ namespace FastbootEnhance
             }, delegate
             {
                 action_unlock();
+                setBarBusy(flashing);
                 if (serial == null || serial != cur_serial || fastbootData == null)
                 {
                     appendLog("boot image check: the phone changed while " + path + " was being read; nothing flashed");
@@ -1502,6 +1505,8 @@ namespace FastbootEnhance
 
         /// <summary>
         /// Opens a payload, makes sure the device can take it, then hands over to the flasher.
+        /// From the click to the hand-over the controls and the bar's Restart and Disconnect are
+        /// locked; however the question ends, the lock is released and the payload closed.
         /// </summary>
         static void openPayloadThenFlash(string path, string serial)
         {
@@ -1509,6 +1514,7 @@ namespace FastbootEnhance
             Exception failure = null;
 
             action_lock();
+            setBarBusy(true);
             MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = true;
 
             Helper.offloadAndRun(
@@ -1526,142 +1532,151 @@ namespace FastbootEnhance
                 new Action(delegate
                 {
                     MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = false;
-
-                    if (failure != null)
+                    bool handedOver = false;
+                    try
                     {
-                        action_unlock();
-                        ThemedDialog.Show(Properties.Resources.payload_unsupported_format
-                            + "\n" + failure.Message);
-                        return;
-                    }
-
-                    MissingPartitions missing = findMissingPartitions(opened);
-                    if (missing.Unknown.Count > 0)
-                    {
-                        opened.Dispose();
-                        action_unlock();
-                        string hint = fastbootData.fastbootd
-                            ? "\n" + Properties.Resources.fastboot_unknown_partition_str1
-                            : "\n" + Properties.Resources.fastboot_unknown_partition_str2;
-                        ThemedDialog.Show(Properties.Resources.fastboot_unknown_partition_str0
-                            + "\n" + string.Join(" ", missing.Unknown) + hint);
-                        return;
-                    }
-
-                    // Everything worth knowing is gathered here and asked once, at the end.
-                    List<ThemedDialog.SummaryItem> points = new List<ThemedDialog.SummaryItem>();
-                    foreach (KeyValuePair<string, string> problem in vabStagingProblems())
-                        points.Add(new ThemedDialog.SummaryItem { Text = problem.Key + "\n" + problem.Value, Destructive = true });
-
-                    // Logical partitions the update adds (or the phone lost) are created first.
-                    if (missing.Create.Count > 0)
-                    {
-                        appendLog("missing logical partitions: " + string.Join(", ", missing.Create));
-                        points.Add(new ThemedDialog.SummaryItem
+                        if (failure != null)
                         {
-                            Text = string.Format(Properties.Resources.create_missing, string.Join(", ", missing.Create)),
-                        });
-                    }
-
-                    List<string> odd = opened.Partitions.Select(part => part.Name)
-                        .Where(name => !AdbCommand.IsSafePartitionName(name)).ToList();
-                    if (odd.Count > 0)
-                    {
-                        appendLog("payload refused: partition names that cannot go on a command line: " + string.Join(", ", odd));
-                        ThemedDialog.Show(string.Format(Properties.Resources.payload_bad_names, string.Join(", ", odd)),
-                            Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
-                        opened.Dispose();
-                        action_unlock();
-                        return;
-                    }
-
-                    List<string> blocked = opened.Partitions
-                        .Where(part => !part.CanExtract)
-                        .Select(part => part.Name)
-                        .ToList();
-
-                    if (blocked.Count > 0)
-                    {
-                        opened.Dispose();
-                        action_unlock();
-                        ThemedDialog.Show(Properties.Resources.payload_incremental_warning
-                            + "\n\n" + string.Join(", ", blocked));
-                        return;
-                    }
-
-                    List<string> unverifiable = opened.Partitions
-                        .Where(part => string.IsNullOrEmpty(part.ExpectedSha256))
-                        .Select(part => part.Name)
-                        .ToList();
-
-                    if (unverifiable.Count > 0)
-                        points.Add(new ThemedDialog.SummaryItem
+                            ThemedDialog.Show(Properties.Resources.payload_unsupported_format
+                                + "\n" + failure.Message);
+                            return;
+                        }
+                        // The device must still be the one the user picked when they clicked flash;
+                        // everything below reads what it reported.
+                        if (serial == null || serial != cur_serial || fastbootData == null)
                         {
-                            Text = string.Format(Properties.Resources.flash_unverified, string.Join(", ", unverifiable)),
-                            Destructive = true,
-                        });
-
-                    // The device must still be the one the user picked when they clicked flash.
-                    if (serial == null || serial != cur_serial || fastbootData == null)
-                    {
-                        opened.Dispose();
-                        action_unlock();
-                        ThemedDialog.Show(Properties.Resources.flash_no_device);
-                        return;
+                            ThemedDialog.Show(Properties.Resources.flash_no_device);
+                            return;
+                        }
+                        handedOver = askThenFlash(path, serial, opened);
                     }
-
-                    // In fastbootd each logical partition is resized to its image as it is
-                    // written; make sure super can take them, in the order they are written.
-                    Dictionary<string, string> createdAs = new Dictionary<string, string>(StringComparer.Ordinal);
-                    for (int i = 0; i < missing.Create.Count; i++)
-                        createdAs[missing.CreateFrom[i]] = missing.Create[i];
-                    List<KeyValuePair<string, long>> writes = opened.Partitions
-                        .Select(part => new KeyValuePair<string, long>(
-                            createdAs.ContainsKey(part.Name) ? createdAs[part.Name] : part.Name, part.UnpackedSize))
-                        .ToList();
-                    string superProblem = superSpaceProblem(writes, missing.Create);
-                    if (superProblem != null)
-                        points.Add(new ThemedDialog.SummaryItem { Text = superProblem, Destructive = true });
-
-                    // "Flash both slots": physical A/B partitions also go to the other slot.
-                    IReadOnlyDictionary<string, string> otherSlot = new Dictionary<string, string>();
-                    if (MainWindow.THIS.flash_both_slots.IsChecked == true)
+                    finally
                     {
-                        otherSlot = BothSlots.OtherSlotTargets(fastbootData, opened.Partitions.Select(part => part.Name),
-                            new HashSet<string>(opened.LogicalPartitionNames(), StringComparer.Ordinal));
-                        if (otherSlot.Count == 0)
-                            appendLog("flash both slots: nothing to write to another slot on this phone");
-                        else
-                            points.Add(new ThemedDialog.SummaryItem
-                            {
-                                Text = string.Format(Properties.Resources.flash_both_slots_confirm,
-                                    BothSlots.Other(fastbootData.current_slot.TrimStart('_')), string.Join(", ", otherSlot.Keys)),
-                            });
+                        if (!handedOver)
+                        {
+                            if (opened != null)
+                                opened.Dispose();
+                            action_unlock();
+                            setBarBusy(flashing);
+                        }
                     }
-
-                    long total = opened.Partitions.Sum(part => part.UnpackedSize);
-                    string summary = string.Format(Properties.Resources.flash_summary, Path.GetFileName(path),
-                        opened.Partitions.Count, Helper.byte2AUnit(total));
-                    if (!ThemedDialog.Summary(Properties.Resources.flash_summary_title, summary, deviceLine(), points,
-                            Properties.Resources.flash_summary_go))
-                    {
-                        appendLog("flash not confirmed");
-                        opened.Dispose();
-                        action_unlock();
-                        return;
-                    }
-
-                    // The phone may have gone while the summary was open.
-                    if (serial != cur_serial || fastbootData == null)
-                    {
-                        opened.Dispose();
-                        action_unlock();
-                        ThemedDialog.Show(Properties.Resources.flash_no_device);
-                        return;
-                    }
-
-                    flashPayload(opened, serial, missing.Create, otherSlot);
                 }));
+        }
+
+        /// <summary>
+        /// The checks and the one summary before a payload flash; starts the flash when the user
+        /// goes ahead. True when the flash was started (it then owns the payload and the lock).
+        /// </summary>
+        static bool askThenFlash(string path, string serial, PayloadFile opened)
+        {
+            MissingPartitions missing = findMissingPartitions(opened);
+            if (missing.Unknown.Count > 0)
+            {
+                string hint = fastbootData.fastbootd
+                    ? "\n" + Properties.Resources.fastboot_unknown_partition_str1
+                    : "\n" + Properties.Resources.fastboot_unknown_partition_str2;
+                ThemedDialog.Show(Properties.Resources.fastboot_unknown_partition_str0
+                    + "\n" + string.Join(" ", missing.Unknown) + hint);
+                return false;
+            }
+
+            // Everything worth knowing is gathered here and asked once, at the end.
+            List<ThemedDialog.SummaryItem> points = new List<ThemedDialog.SummaryItem>();
+            foreach (KeyValuePair<string, string> problem in vabStagingProblems())
+                points.Add(new ThemedDialog.SummaryItem { Text = problem.Key + "\n" + problem.Value, Destructive = true });
+
+            // Logical partitions the update adds (or the phone lost) are created first.
+            if (missing.Create.Count > 0)
+            {
+                appendLog("missing logical partitions: " + string.Join(", ", missing.Create));
+                points.Add(new ThemedDialog.SummaryItem
+                {
+                    Text = string.Format(Properties.Resources.create_missing, string.Join(", ", missing.Create)),
+                });
+            }
+
+            List<string> odd = opened.Partitions.Select(part => part.Name)
+                .Where(name => !AdbCommand.IsSafePartitionName(name)).ToList();
+            if (odd.Count > 0)
+            {
+                appendLog("payload refused: partition names that cannot go on a command line: " + string.Join(", ", odd));
+                ThemedDialog.Show(string.Format(Properties.Resources.payload_bad_names, string.Join(", ", odd)),
+                    Properties.Resources.error, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+
+            List<string> blocked = opened.Partitions
+                .Where(part => !part.CanExtract)
+                .Select(part => part.Name)
+                .ToList();
+
+            if (blocked.Count > 0)
+            {
+                ThemedDialog.Show(Properties.Resources.payload_incremental_warning
+                    + "\n\n" + string.Join(", ", blocked));
+                return false;
+            }
+
+            List<string> unverifiable = opened.Partitions
+                .Where(part => string.IsNullOrEmpty(part.ExpectedSha256))
+                .Select(part => part.Name)
+                .ToList();
+
+            if (unverifiable.Count > 0)
+                points.Add(new ThemedDialog.SummaryItem
+                {
+                    Text = string.Format(Properties.Resources.flash_unverified, string.Join(", ", unverifiable)),
+                    Destructive = true,
+                });
+
+            // In fastbootd each logical partition is resized to its image as it is
+            // written; make sure super can take them, in the order they are written.
+            Dictionary<string, string> createdAs = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < missing.Create.Count; i++)
+                createdAs[missing.CreateFrom[i]] = missing.Create[i];
+            List<KeyValuePair<string, long>> writes = opened.Partitions
+                .Select(part => new KeyValuePair<string, long>(
+                    createdAs.ContainsKey(part.Name) ? createdAs[part.Name] : part.Name, part.UnpackedSize))
+                .ToList();
+            string superProblem = superSpaceProblem(writes, missing.Create);
+            if (superProblem != null)
+                points.Add(new ThemedDialog.SummaryItem { Text = superProblem, Destructive = true });
+
+            // "Flash both slots": physical A/B partitions also go to the other slot.
+            IReadOnlyDictionary<string, string> otherSlot = new Dictionary<string, string>();
+            if (MainWindow.THIS.flash_both_slots.IsChecked == true)
+            {
+                otherSlot = BothSlots.OtherSlotTargets(fastbootData, opened.Partitions.Select(part => part.Name),
+                    new HashSet<string>(opened.LogicalPartitionNames(), StringComparer.Ordinal));
+                if (otherSlot.Count == 0)
+                    appendLog("flash both slots: nothing to write to another slot on this phone");
+                else
+                    points.Add(new ThemedDialog.SummaryItem
+                    {
+                        Text = string.Format(Properties.Resources.flash_both_slots_confirm,
+                            BothSlots.Other(fastbootData.current_slot.TrimStart('_')), string.Join(", ", otherSlot.Keys)),
+                    });
+            }
+
+            long total = opened.Partitions.Sum(part => part.UnpackedSize);
+            string summary = string.Format(Properties.Resources.flash_summary, Path.GetFileName(path),
+                opened.Partitions.Count, Helper.byte2AUnit(total));
+            if (!ThemedDialog.Summary(Properties.Resources.flash_summary_title, summary, deviceLine(), points,
+                    Properties.Resources.flash_summary_go))
+            {
+                appendLog("flash not confirmed");
+                return false;
+            }
+
+            // The phone may have gone while the summary was open.
+            if (serial != cur_serial || fastbootData == null)
+            {
+                ThemedDialog.Show(Properties.Resources.flash_no_device);
+                return false;
+            }
+
+            flashPayload(opened, serial, missing.Create, otherSlot);
+            return true;
         }
 
         /// <summary>
