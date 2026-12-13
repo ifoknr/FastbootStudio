@@ -3625,4 +3625,10 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="backup_verify_unlisted" xml:space="preserve">
     <value>次のイメージはフォルダーにありますが SHA256SUMS に載っていないため、確認できません:</value>
   </data>
+  <data name="root_many_adb" xml:space="preserve">
+    <value>adb で複数のスマートフォンが接続されています: {0}。イメージを正しいスマートフォンに送り、そこから戻せるよう、ほかの端末を外してください。</value>
+  </data>
+  <data name="odin_flash_phone" xml:space="preserve">
+    <value>端末: {0} ({1})</value>
+  </data>
 </root>

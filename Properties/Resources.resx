@@ -3625,4 +3625,10 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="backup_verify_unlisted" xml:space="preserve">
     <value>These images are in the folder but not in SHA256SUMS, so nothing could check them:</value>
   </data>
+  <data name="root_many_adb" xml:space="preserve">
+    <value>More than one phone is connected over adb: {0}. Unplug the others, so the image goes to the right phone and comes back from it.</value>
+  </data>
+  <data name="odin_flash_phone" xml:space="preserve">
+    <value>Phone: {0} on {1}</value>
+  </data>
 </root>

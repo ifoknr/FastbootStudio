@@ -3625,4 +3625,10 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="backup_verify_unlisted" xml:space="preserve">
     <value>以下镜像在文件夹中，但不在 SHA256SUMS 里，因此无法校验：</value>
   </data>
+  <data name="root_many_adb" xml:space="preserve">
+    <value>通过 adb 连接了不止一部手机：{0}。请拔掉其他手机，以确保镜像发送到正确的手机并从它取回。</value>
+  </data>
+  <data name="odin_flash_phone" xml:space="preserve">
+    <value>手机：{0}，端口 {1}</value>
+  </data>
 </root>

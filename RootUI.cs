@@ -30,8 +30,15 @@ namespace FastbootEnhance
         static BootImageAnalysis stock;
         static string partition;
         static string adbSerial;
+
+        /// <summary>The phone's model, as adb named it at step 2, shown beside its serial.</summary>
+        static string adbModel;
+
+        /// <summary>What the phone said about itself at step 2 (kernel, patch level): the patched image is checked against it.</summary>
+        static DeviceFacts phoneFacts;
         static DateTime sentAt;
         static string patchedPath;
+        static BootImageAnalysis patchedImage;
         static volatile bool busy;
 
         static void log(string line) => LogStore.Append("root: " + line);
@@ -80,7 +87,10 @@ namespace FastbootEnhance
             partition = null;
             // Without this the page jumped to step 3 with no image picked, and "Get it back" failed.
             adbSerial = null;
+            adbModel = null;
+            phoneFacts = null;
             patchedPath = null;
+            patchedImage = null;
             W.root_image_text.Text = "";
             W.root_push_text.Text = "";
             W.root_pull_text.Text = "";
@@ -254,7 +264,10 @@ namespace FastbootEnhance
                     stock = analysis;
                     partition = imagePartition;
                     adbSerial = null;
+                    adbModel = null;
+                    phoneFacts = null;
                     patchedPath = null;
+                    patchedImage = null;
                     W.root_push_text.Text = "";
                     W.root_pull_text.Text = "";
                     W.root_flash_text.Text = "";
@@ -284,27 +297,48 @@ namespace FastbootEnhance
 
         // ---------------------------------------------------------------- 2. to the phone
 
-        /// <summary>The one phone running Android over adb, or null.</summary>
-        static AdbDevice findPhone()
+        /// <summary>The phones running Android over adb, ready to use.</summary>
+        static List<AdbDevice> findPhones()
         {
             Adb.Result list = Adb.Run("devices -l", Adb.ShortCommand);
-            return AdbDevice.ParseList(list.Output).FirstOrDefault(d => d.State == "device");
+            return AdbDevice.ParseList(list.Output).Where(d => d.State == "device").ToList();
+        }
+
+        /// <summary>"serial · model", the phone as the confirmation names it.</summary>
+        static string phoneName(string serial, string model)
+        {
+            return Helper.ltrLatin(serial) + (string.IsNullOrEmpty(model) ? "" : "  ·  " + model);
         }
 
         static void push()
         {
             string local = stockPath, remote = RootHelper.PhonePath(partition);
             AdbDevice phone = null;
+            DeviceFacts facts = null;
             DateTime phoneNow = DateTime.MinValue;
             string error = null;
             run(delegate
             {
-                phone = findPhone();
-                if (phone == null)
+                List<AdbDevice> phones = findPhones();
+                if (phones.Count == 0)
                 {
                     error = Properties.Resources.root_no_adb;
                     return;
                 }
+                // The image goes to one phone, and the patched one is flashed back to that phone:
+                // with two connected, which is which is left to chance. Unplug the others first.
+                if (phones.Count > 1)
+                {
+                    error = string.Format(Properties.Resources.root_many_adb,
+                        string.Join(", ", phones.Select(p => phoneName(p.Serial, p.Model))));
+                    return;
+                }
+                phone = phones[0];
+                // Its kernel and patch level, to check the patched image against before it is flashed.
+                Adb.Result asked = Adb.Run(AdbCommand.Shell(phone.Serial, DeviceFacts.Command), Adb.ShortCommand);
+                facts = asked.Succeeded ? DeviceFacts.Parse(phone.Serial, asked.Output, DateTime.UtcNow) : null;
+                if (facts == null || facts.Empty)
+                    facts = AdbFacts.Recall(phone.Serial);
                 // The phone's own clock: patched files are looked for from this time on.
                 Adb.Result clock = Adb.Run(AdbCommand.Shell(phone.Serial, "date +%s"), Adb.ShortCommand);
                 long seconds;
@@ -323,11 +357,15 @@ namespace FastbootEnhance
                     return;
                 }
                 adbSerial = phone.Serial;
+                adbModel = facts?.Model ?? phone.Model;
+                phoneFacts = facts;
                 sentAt = phoneNow.AddMinutes(-1);
                 patchedPath = null;
+                patchedImage = null;
                 W.root_push_text.Text = string.Format(Properties.Resources.root_pushed, Helper.ltr(remote), phone.Model ?? phone.Serial);
                 W.root_pull_text.Text = "";
-                log("sent " + local + " to " + phone.Serial + ":" + remote);
+                log("sent " + local + " to " + phone.Serial + ":" + remote
+                    + (facts != null ? " (kernel " + (facts.Kernel ?? "?") + ", patch " + (facts.Patch ?? "?") + ")" : ""));
             });
         }
 
@@ -379,6 +417,7 @@ namespace FastbootEnhance
                     return;
                 }
                 patchedPath = local;
+                patchedImage = patched;
                 W.root_pull_text.Text = string.Format(Properties.Resources.root_pulled, Helper.ltr(found.Name), describe(partition, patched, true));
             });
         }
@@ -431,27 +470,61 @@ namespace FastbootEnhance
             if (fastbootBusyElsewhere())
                 return;
             string image = patchedPath, target = partition, serial = adbSerial;
-            if (!ThemedDialog.ConfirmTyped(string.Format(Properties.Resources.root_confirm_flash, serial, Path.GetFileName(image), target),
-                    Properties.Resources.nav_root, target))
+
+            // The patched image against the phone it goes to (kernel, KMI, patch level), as the
+            // Flash page checks a boot image: what is found is part of the question.
+            List<string> paragraphs = new List<string>
+            {
+                string.Format(Properties.Resources.root_confirm_flash, phoneName(serial, adbModel), Path.GetFileName(image), target),
+            };
+            if (patchedImage != null)
+            {
+                List<Finding> findings = BootFlashCheck.Check(patchedImage, target, phoneFacts, target == "init_boot");
+                foreach (Finding f in findings)
+                    log("check (" + target + "): " + f.Level + " " + f.Code + " " + string.Join(" / ", f.Values));
+                foreach (Finding f in findings.Where(f => f.Level != FindingLevel.Info))
+                    paragraphs.Add("• " + FastbootUI.describe(f));
+                List<string> facts = findings.Where(f => f.Level == FindingLevel.Info).Select(FastbootUI.describe).ToList();
+                if (facts.Count > 0)
+                    paragraphs.Add(string.Join("\n", facts));
+                paragraphs.Add(phoneFacts != null
+                    ? string.Format(Properties.Resources.boot_check_phone_known, phoneFacts.Model ?? phoneFacts.Serial,
+                        phoneFacts.Seen.ToLocalTime().ToString("yyyy-MM-dd"))
+                    : Properties.Resources.boot_check_phone_unknown);
+            }
+            if (!ThemedDialog.ConfirmTyped(string.Join("\n\n", paragraphs), Properties.Resources.nav_root, target))
                 return;
 
             string fastbootSerial = null, error = null;
             W.root_flash_text.Text = Properties.Resources.root_waiting_fastboot;
             run(delegate
             {
-                fastbootSerial = toBootloader(serial);
-                if (fastbootSerial == null)
+                // Every write to a phone gets its own log file, as a flash from the Flash page does.
+                string logFile = LogStore.BeginFile("root-" + serial);
+                try
                 {
-                    error = string.Format(Properties.Resources.root_no_fastboot, Helper.ltr(image));
-                    return;
+                    log("flash of " + image + " to " + target + " on " + serial + (adbModel != null ? " (" + adbModel + ")" : "")
+                        + (logFile != null ? "; log file " + logFile : ""));
+                    fastbootSerial = toBootloader(serial);
+                    if (fastbootSerial == null)
+                    {
+                        error = string.Format(Properties.Resources.root_no_fastboot, Helper.ltr(image));
+                        log(error);
+                        return;
+                    }
+                    W.Dispatcher.Invoke(delegate { W.root_flash_text.Text = string.Format(Properties.Resources.root_flashing, target); });
+                    string output;
+                    // No slot suffix: fastboot writes the active slot's partition. No deadline either:
+                    // a write cut part way is worse than a slow one (as on the Flash page).
+                    int? code = Fastboot.Run(fastbootSerial, "flash " + target + " " + AdbCommand.WindowsArgument(image), Fastboot.NoLimit, out output);
+                    log("fastboot flash " + target + " " + image + " -> " + code + "\n" + output.Trim());
+                    if (code != 0)
+                        error = string.Format(Properties.Resources.root_flash_failed, output.Trim());
                 }
-                W.Dispatcher.Invoke(delegate { W.root_flash_text.Text = string.Format(Properties.Resources.root_flashing, target); });
-                string output;
-                // No slot suffix: fastboot writes the active slot's partition.
-                int? code = Fastboot.Run(fastbootSerial, "flash " + target + " " + AdbCommand.WindowsArgument(image), Fastboot.LongCommand, out output);
-                log("fastboot flash " + target + " " + image + " -> " + code + "\n" + output.Trim());
-                if (code != 0)
-                    error = string.Format(Properties.Resources.root_flash_failed, output.Trim());
+                finally
+                {
+                    LogStore.EndFile(logFile);
+                }
             }, delegate
             {
                 if (error != null)
@@ -499,7 +572,7 @@ namespace FastbootEnhance
                 }
                 W.Dispatcher.Invoke(delegate { W.root_flash_text.Text = Properties.Resources.root_booting; });
                 string output;
-                int? code = Fastboot.Run(fastbootSerial, "boot " + AdbCommand.WindowsArgument(image), Fastboot.LongCommand, out output);
+                int? code = Fastboot.Run(fastbootSerial, "boot " + AdbCommand.WindowsArgument(image), Fastboot.NoLimit, out output);
                 log("fastboot boot " + image + " -> " + code + "\n" + output.Trim());
                 if (code != 0)
                     error = string.Format(Properties.Resources.root_boot_failed, output.Trim());

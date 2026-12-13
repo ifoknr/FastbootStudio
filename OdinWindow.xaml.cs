@@ -640,8 +640,11 @@ namespace FastbootEnhance
             OdinFlashPlan ready = plan;
             if (ready == null || ready.Blocked || port == null)
                 return;
-            if (!Helper.confirm(string.Format(Properties.Resources.odin_flash_confirm, ready.Items.Count, Helper.byte2AUnit(ready.TotalBytes)),
-                    Properties.Resources.odin_flash_title))
+            // A write to the phone: drawn as a warning, Enter answers no, and the phone is named.
+            string phone = string.Format(Properties.Resources.odin_flash_phone,
+                Helper.ltr(last?.Info?.Model ?? Properties.Resources.unknown), Helper.ltr(port.Port));
+            if (!Helper.confirm(string.Format(Properties.Resources.odin_flash_confirm, ready.Items.Count, Helper.byte2AUnit(ready.TotalBytes))
+                    + "\n\n" + phone, Properties.Resources.odin_flash_title, true))
                 return;
             // The scan kept running during the question: the phone may have gone, or another appeared.
             if (found == null || found.Port != port.Port || plan != ready)
@@ -678,7 +681,11 @@ namespace FastbootEnhance
             primary.Visibility = Visibility.Collapsed;
             secondary.IsEnabled = false;
             extra.Visibility = Visibility.Collapsed;
-            log("flash: " + flashing.Items.Count + " files to " + port.Port + ", then " + reboot);
+            // Every write to a phone gets its own log file, as a flash from the Flash page does.
+            string logFile = LogStore.BeginFile("odin-" + port.Port);
+            log("flash: " + flashing.Items.Count + " files to " + port.Port
+                + (last?.Info?.Model != null ? " (" + last.Info.Model + ")" : "") + ", then " + reboot
+                + (logFile != null ? "; log file " + logFile : ""));
 
             DateTime shown = DateTime.MinValue;
             Action<string, long, long> step = (partition, done, total) =>
@@ -712,10 +719,13 @@ namespace FastbootEnhance
                     // It failed before the first file: the handshake, the port, the session.
                     Exception e = task.Exception.GetBaseException();
                     log("flash failed: " + e.Message);
+                    LogStore.EndFile(logFile);
                     showFlashResult(new OdinFlashResultView { Error = e }, reboot);
                     return;
                 }
                 OdinFlashResult r = task.Result;
+                log("flash ended: " + r.Written.Count + " written" + (r.Error != null ? ", failed at " + (r.FailedAt ?? "?") + ": " + r.Error.Message : ""));
+                LogStore.EndFile(logFile);
                 showFlashResult(new OdinFlashResultView
                 {
                     Error = r.Error,

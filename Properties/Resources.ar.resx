@@ -3625,4 +3625,10 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="backup_verify_unlisted" xml:space="preserve">
     <value>هالصور موجودة في المجلد بس مو مكتوبة في SHA256SUMS، فما في شي يقدر يتأكد منها:</value>
   </data>
+  <data name="root_many_adb" xml:space="preserve">
+    <value>فيه أكثر من جوال موصول عبر adb: {0}. فصّل الباقين عشان الصورة تروح للجوال الصح وترجع منه.</value>
+  </data>
+  <data name="odin_flash_phone" xml:space="preserve">
+    <value>الجوال: {0} على {1}</value>
+  </data>
 </root>

@@ -10309,5 +10309,23 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("backup_verify_unlisted", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More than one phone is connected over adb: {0}. Unplug the others, so the image goes to the right phone and comes back from it..
+        /// </summary>
+        public static string root_many_adb {
+            get {
+                return ResourceManager.GetString("root_many_adb", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phone: {0} on {1}.
+        /// </summary>
+        public static string odin_flash_phone {
+            get {
+                return ResourceManager.GetString("odin_flash_phone", resourceCulture);
+            }
+        }
     }
 }
