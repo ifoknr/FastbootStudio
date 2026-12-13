@@ -270,6 +270,9 @@ namespace FastbootEnhance
 
             try
             {
+                // Whose adb server it is, looked at before this adb can start one.
+                if (command.Tool == TerminalTool.Adb)
+                    Adb.BeforeStart();
                 process.Start();
             }
             catch (Exception e)
@@ -279,8 +282,6 @@ namespace FastbootEnhance
                 return;
             }
 
-            if (command.Tool == TerminalTool.Adb)
-                Adb.StartedServer = true;
             LogStore.Append("terminal> " + line);
             running = process;
             runningLine = line;

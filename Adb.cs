@@ -21,8 +21,59 @@ namespace FastbootEnhance
 
         static readonly string ExecutablePath = Path.Combine(AppContext.BaseDirectory, "adb.exe");
 
-        /// <summary>Set once this app has started adb, so the server is stopped again on exit.</summary>
-        public static volatile bool StartedServer;
+        static readonly object serverGate = new object();
+        static bool serverChecked;
+        static bool serverWasRunning;
+
+        /// <summary>
+        /// True when this app has run adb and no adb server was running before it did: the
+        /// server is then this app's, and is stopped again on exit. A server another tool
+        /// (Android Studio, scrcpy) had started is left running for it.
+        /// </summary>
+        public static bool StartedServer
+        {
+            get
+            {
+                lock (serverGate)
+                    return serverChecked && !serverWasRunning;
+            }
+        }
+
+        /// <summary>
+        /// Call before any adb.exe of this app starts: the first call looks whether an adb
+        /// server is already listening, so <see cref="StopServer"/> knows whose it is.
+        /// </summary>
+        public static void BeforeStart()
+        {
+            lock (serverGate)
+            {
+                if (serverChecked)
+                    return;
+                serverWasRunning = ServerListening();
+                serverChecked = true;
+            }
+        }
+
+        /// <summary>Whether something answers on the adb server's port (5037, or ANDROID_ADB_SERVER_PORT).</summary>
+        static bool ServerListening()
+        {
+            int port;
+            if (!int.TryParse(Environment.GetEnvironmentVariable("ANDROID_ADB_SERVER_PORT"), out port) || port <= 0 || port > 65535)
+                port = 5037;
+            try
+            {
+                using (System.Net.Sockets.TcpClient client = new System.Net.Sockets.TcpClient())
+                {
+                    Task connect = client.ConnectAsync(System.Net.IPAddress.Loopback, port);
+                    return connect.Wait(TimeSpan.FromMilliseconds(500)) && client.Connected;
+                }
+            }
+            catch (Exception)
+            {
+                // Refused, or no network stack: no server there.
+                return false;
+            }
+        }
 
         Process process;
         Timer deadline;
@@ -45,8 +96,8 @@ namespace FastbootEnhance
             process.StartInfo.RedirectStandardInput = true;
             process.StartInfo.StandardOutputEncoding = Encoding.UTF8;
             process.StartInfo.StandardErrorEncoding = Encoding.UTF8;
+            BeforeStart();
             process.Start();
-            StartedServer = true;
 
             // Nothing is ever typed into adb; closing stdin keeps "shell" from waiting on it.
             process.StandardInput.Close();
@@ -176,7 +227,10 @@ namespace FastbootEnhance
             }
         }
 
-        /// <summary>Stops the adb server this app started, so it does not hold the app's folder.</summary>
+        /// <summary>
+        /// Stops the adb server this app started, so it does not hold the app's folder. One that
+        /// was already running when the app first used adb belongs to another tool and is left alone.
+        /// </summary>
         public static void StopServer()
         {
             if (!StartedServer)
