@@ -1072,8 +1072,10 @@ namespace FastbootEnhance
                 return;
             }
 
+            // A folder of its own for each copy, so an earlier copy is never overwritten.
             AdbDevice device = current;
-            string folder = Path.Combine(saveRoot, "Files", safeFileName(device.Model ?? device.Serial) + "_" + safeFileName(device.Serial));
+            string folder = Path.Combine(saveRoot, "Files", safeFileName(device.Model ?? device.Serial) + "_" + safeFileName(device.Serial),
+                DateTime.Now.ToString("yyyyMMdd-HHmmss"));
 
             run(delegate (CancellationToken token)
             {
@@ -1091,31 +1093,47 @@ namespace FastbootEnhance
                     ui(delegate { W.files_status.Text = string.Format(Properties.Resources.files_copying, row.Name); });
                     log("> adb pull " + remote);
 
-                    using (Adb adb = new Adb(AdbCommand.Pull(device.Serial, remote, folder), Fastboot.NoLimit))
+                    // Pulled into a folder of its own first and moved in only when complete: a copy
+                    // that is stopped or fails leaves no truncated file behind.
+                    string partial = Path.Combine(folder, ".partial-" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(partial);
+                    try
                     {
-                        activeAdb = adb;
-                        if (token.IsCancellationRequested)
-                            adb.Abort();
-                        string output = adb.ReadOutput();
-                        int? exit = adb.WaitForExit();
-                        activeAdb = null;
-                        foreach (string line in output.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
-                            log("  " + line.Trim());
+                        using (Adb adb = new Adb(AdbCommand.Pull(device.Serial, remote, partial), Fastboot.NoLimit))
+                        {
+                            activeAdb = adb;
+                            if (token.IsCancellationRequested)
+                                adb.Abort();
+                            string output = adb.ReadOutput();
+                            int? exit = adb.WaitForExit();
+                            activeAdb = null;
+                            foreach (string line in output.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                                log("  " + line.Trim());
 
-                        if (token.IsCancellationRequested)
-                            break;
-                        if (exit == 0)
-                        {
-                            copied++;
-                        }
-                        else
-                        {
-                            string problem = new Adb.Result { ExitCode = exit, Output = output, Errors = adb.Errors }.Problem;
-                            failures.Add(row.Name + ": " + problem);
-                            log("  failed: " + problem);
+                            if (token.IsCancellationRequested)
+                                break;
+                            if (exit == 0)
+                            {
+                                moveInto(partial, folder);
+                                copied++;
+                            }
+                            else
+                            {
+                                string problem = new Adb.Result { ExitCode = exit, Output = output, Errors = adb.Errors }.Problem;
+                                failures.Add(row.Name + ": " + problem);
+                                log("  failed: " + problem);
+                            }
                         }
                     }
+                    finally
+                    {
+                        deleteFolderQuietly(partial);
+                    }
                 }
+
+                // Nothing came of it: no empty folder left behind.
+                if (copied == 0)
+                    deleteFolderQuietly(folder);
 
                 bool cancelled = token.IsCancellationRequested;
                 ui(delegate
@@ -1135,6 +1153,35 @@ namespace FastbootEnhance
                         ThemedDialog.Done(string.Format(Properties.Resources.files_done, copied, folder));
                 });
             });
+        }
+
+        /// <summary>Moves what adb pulled into <paramref name="partial"/> into <paramref name="folder"/>; a name taken there gets " (2)".</summary>
+        static void moveInto(string partial, string folder)
+        {
+            foreach (string item in Directory.GetFileSystemEntries(partial))
+            {
+                string name = Path.GetFileName(item);
+                string target = Path.Combine(folder, name);
+                for (int n = 2; File.Exists(target) || Directory.Exists(target); n++)
+                    target = Path.Combine(folder, Path.GetFileNameWithoutExtension(name) + " (" + n + ")" + Path.GetExtension(name));
+                if (Directory.Exists(item))
+                    Directory.Move(item, target);
+                else
+                    File.Move(item, target);
+            }
+        }
+
+        static void deleteFolderQuietly(string folder)
+        {
+            try
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                log("could not remove " + folder + ": " + e.Message);
+            }
         }
 
         internal static void openInExplorer(string folder)
