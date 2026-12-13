@@ -10,8 +10,9 @@ namespace FastbootEnhance
     /// The session log. Everything fastboot prints, and what the app did about it, lands here;
     /// the Logs page and the Flash page's live log both listen to it. It replaces the old
     /// pop-up logger, which only recorded while its window happened to be open.
-    /// While a flash runs (<see cref="BeginFile"/>), every line also goes to a file in the
-    /// logs folder, so what happened to a phone can be read back after the app is closed.
+    /// While anything writes to a phone (<see cref="BeginFile"/>: a payload flash, one flash or
+    /// erase, the Root page's flash, Odin), every line also goes to a file in the logs folder,
+    /// so what happened to a phone can be read back after the app is closed.
     /// </summary>
     static class LogStore
     {
@@ -24,6 +25,9 @@ namespace FastbootEnhance
         static readonly object gate = new object();
         static readonly StringBuilder text = new StringBuilder();
         static StreamWriter file;
+
+        /// <summary>How many writes share the open file: two at once (Odin beside a fastboot flash) write to one.</summary>
+        static int fileUsers;
 
         /// <summary>Where the per-flash logs are kept: %APPDATA%\Fastboot Studio\logs.</summary>
         public static string Folder => Path.Combine(Settings.Folder, "logs");
@@ -92,7 +96,12 @@ namespace FastbootEnhance
         {
             lock (gate)
             {
-                closeFile();
+                // Another write already has a file open: this one is logged there too.
+                if (file != null)
+                {
+                    fileUsers++;
+                    return CurrentFile;
+                }
                 try
                 {
                     Directory.CreateDirectory(Folder);
@@ -101,6 +110,7 @@ namespace FastbootEnhance
                     file = new StreamWriter(path, false, new UTF8Encoding(false)) { AutoFlush = true };
                     file.WriteLine("Fastboot Studio " + MainWindow.version + " · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
                     CurrentFile = path;
+                    fileUsers = 1;
                     prune();
                     return path;
                 }
@@ -113,11 +123,22 @@ namespace FastbootEnhance
             }
         }
 
-        /// <summary>Closes the current flash log file, if one is open.</summary>
-        public static void EndFile()
+        /// <summary>
+        /// Ends what <see cref="BeginFile"/> started; <paramref name="begun"/> is what it returned
+        /// (null when no file was opened, and then nothing happens). The file is closed once the
+        /// last write using it has ended.
+        /// </summary>
+        public static void EndFile(string begun)
         {
+            if (begun == null)
+                return;
             lock (gate)
-                closeFile();
+            {
+                if (file == null || begun != CurrentFile)
+                    return;
+                if (--fileUsers <= 0)
+                    closeFile();
+            }
         }
 
         static void closeFile()
@@ -133,6 +154,7 @@ namespace FastbootEnhance
             }
             file = null;
             CurrentFile = null;
+            fileUsers = 0;
         }
 
         /// <summary>Keeps the newest <see cref="KeepFiles"/> flash logs.</summary>

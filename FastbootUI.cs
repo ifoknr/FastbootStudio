@@ -1025,6 +1025,9 @@ namespace FastbootEnhance
             /// <summary>Back to the device list once the command succeeded (the phone left fastboot).</summary>
             public bool leave_after;
 
+            /// <summary>The log file opened for a command that writes (see <see cref="writesToPhone"/>); null otherwise.</summary>
+            public string log_file;
+
             public StepCmdRunnerParam(string cmd, int step_count, bool hint_on_done, bool skip_var_refresh = false)
             {
                 // Every step command gets a deadline: a phone that stops answering mid-flash no
@@ -1065,6 +1068,29 @@ namespace FastbootEnhance
             }
         }
 
+        /// <summary>
+        /// Commands that change what is on the phone: each gets a log file, like a payload flash.
+        /// Reboots and reads do not.
+        /// </summary>
+        static bool writesToPhone(string cmd)
+        {
+            string verb = (cmd ?? "").TrimStart().Split(' ')[0];
+            switch (verb)
+            {
+                case "flash":
+                case "erase":
+                case "format":
+                case "set_active":
+                case "snapshot-update":
+                case "create-logical-partition":
+                case "resize-logical-partition":
+                case "delete-logical-partition":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>The step command running now ("flash boot …"), for the question asked on closing; null otherwise.</summary>
         public static volatile string runningStep;
 
@@ -1102,6 +1128,13 @@ namespace FastbootEnhance
             MainWindow.THIS.flash_result.Visibility = Visibility.Collapsed;
             if (param.step_count <= 0)
                 MainWindow.THIS.fastboot_progress_bar.IsIndeterminate = true;
+            if (writesToPhone(param.cmd))
+            {
+                param.log_file = LogStore.BeginFile(param.serial);
+                appendLog("fastboot " + param.cmd + " on " + param.serial
+                    + (fastbootData != null && !string.IsNullOrEmpty(fastbootData.product) ? " (" + fastbootData.product + ")" : "")
+                    + (param.log_file != null ? "; log file " + param.log_file : ""));
+            }
 
             Thread worker = new Thread(new ParameterizedThreadStart(step_cmd_runner_err));
             worker.IsBackground = true;
@@ -1168,6 +1201,11 @@ namespace FastbootEnhance
                 setBarBusy(false);
                 setLastCommand(param.cmd, took.Elapsed);
                 action_unlock();
+                if (param.log_file != null)
+                {
+                    appendLog(failure == null ? "fastboot " + param.cmd + ": done" : "fastboot " + param.cmd + ": failed");
+                    LogStore.EndFile(param.log_file);
+                }
 
                 if (failure != null)
                 {
@@ -1363,7 +1401,7 @@ namespace FastbootEnhance
         /// <summary>Where the phones' kernel and patch level, as seen over adb, are kept.</summary>
         public const string DeviceFactsKey = "device_facts";
 
-        static string describe(Finding f)
+        internal static string describe(Finding f)
         {
             IReadOnlyList<string> v = f.Values;
             switch (f.Code)
@@ -2026,7 +2064,7 @@ namespace FastbootEnhance
                     action_unlock();
                     appendLog(summary == null ? "flash finished: " + flashedCount + " of " + parts.Count + " written in "
                         + clock.Elapsed.ToString(@"mm\:ss") : "flash failed after " + flashedCount + " of " + parts.Count);
-                    LogStore.EndFile();
+                    LogStore.EndFile(logFile);
                     if (cur_serial == serial)
                         load_fastboot_vars();
 
