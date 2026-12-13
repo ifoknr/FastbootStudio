@@ -3616,4 +3616,10 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="density_compact" xml:space="preserve">
     <value>Compact</value>
   </data>
+  <data name="terminal_erase" xml:space="preserve">
+    <value>This command erases {0}. Everything on it is lost, and the phone may not start until it is written again. Run it?</value>
+  </data>
+  <data name="terminal_edl" xml:space="preserve">
+    <value>This command restarts the phone into emergency download mode (EDL), where its storage can be rewritten with low-level tools. Only a power-key combination or such a tool brings it out again. Run it?</value>
+  </data>
 </root>

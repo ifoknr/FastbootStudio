@@ -3616,4 +3616,10 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="flash_progress_label" xml:space="preserve">
     <value>刷写进度</value>
   </data>
+  <data name="terminal_erase" xml:space="preserve">
+    <value>此命令将擦除 {0}。其中的所有内容都会丢失，在重新写入之前手机可能无法启动。要运行吗？</value>
+  </data>
+  <data name="terminal_edl" xml:space="preserve">
+    <value>此命令会将手机重启到紧急下载模式 (EDL)，在该模式下可用底层工具重写其存储。只有电源键组合或此类工具才能让它退出。要运行吗？</value>
+  </data>
 </root>

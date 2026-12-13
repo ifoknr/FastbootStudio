@@ -32,6 +32,12 @@ namespace FastbootEnhance.Core.Terminal
 
         /// <summary>"set_active": the phone starts from the other slot next time, whatever is on it.</summary>
         ChangesSlot,
+
+        /// <summary>Erases or formats a partition that is neither critical nor user data ("erase boot", "erase super").</summary>
+        ErasesPartition,
+
+        /// <summary>"adb reboot edl": the phone goes to Qualcomm's emergency download mode, where its storage can be rewritten.</summary>
+        EmergencyDownload,
     }
 
     public enum TerminalProblem
@@ -89,7 +95,21 @@ namespace FastbootEnhance.Core.Terminal
             "userdata", "metadata", "cache",
         };
 
-        static readonly Regex BlockWrite = new Regex(@"\bdd\b.*\bof=\S*/dev/block/", RegexOptions.CultureInvariant);
+        /// <summary>
+        /// Shell commands that write or discard a partition directly: dd onto a block device, a
+        /// redirect into one, blkdiscard, or a new file system made on it.
+        /// </summary>
+        static readonly Regex BlockWrite = new Regex(
+            @"\bdd\b.*\bof=\S*/dev/block/|>\s*\S*/dev/block/|\bblkdiscard\b|\bmkfs(\.\w+)?\b|\bmke2fs\b|\bmake_f2fs\b",
+            RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Shell commands that wipe the user's data: a recursive rm of the shared storage or of
+        /// /data, or recovery told to wipe data.
+        /// </summary>
+        static readonly Regex DataWipe = new Regex(
+            @"\brm\s+(?:[^;&|]*\s)?-[a-zA-Z]*[rR][^;&|]*\s['""]?/(?:sdcard|storage|data(?!/local/tmp)|mnt/sdcard)\b|--wipe_data\b",
+            RegexOptions.CultureInvariant);
 
         public static TerminalCommand Parse(string line)
         {
@@ -146,7 +166,9 @@ namespace FastbootEnhance.Core.Terminal
                 return;
 
             string action = words[verb].ToLowerInvariant();
-            string next = verb + 1 < words.Count ? words[verb + 1] : null;
+            // Options may come after the verb too: "erase --slot=all modem", "flash --slot all modem x.img".
+            int target = verb + 1 + SkipOptions(words.GetRange(verb + 1, words.Count - verb - 1), FastbootOptionsWithValue);
+            string next = target < words.Count ? words[target] : null;
 
             // "format:ext4 userdata" names the file system with a colon.
             int colon = action.IndexOf(':');
@@ -199,6 +221,12 @@ namespace FastbootEnhance.Core.Terminal
                     {
                         Raise(TerminalRisk.WipesData);
                     }
+                    else if (action != "flash")
+                    {
+                        // Any other erase or format still loses what is on the partition (boot, super...).
+                        Raise(TerminalRisk.ErasesPartition);
+                        RiskTarget = next;
+                    }
                     break;
 
                 case "flashing":
@@ -217,6 +245,12 @@ namespace FastbootEnhance.Core.Terminal
         void ClassifyAdb(List<string> words)
         {
             int verb = SkipOptions(words, AdbOptionsWithValue);
+            if (verb < words.Count && words[verb] == "reboot" && verb + 1 < words.Count
+                && string.Equals(words[verb + 1], "edl", StringComparison.OrdinalIgnoreCase))
+            {
+                Raise(TerminalRisk.EmergencyDownload);
+                return;
+            }
             if (verb >= words.Count || words[verb] != "shell")
                 return;
 
@@ -233,6 +267,8 @@ namespace FastbootEnhance.Core.Terminal
             string script = string.Join(" ", words.GetRange(first, words.Count - first));
             if (BlockWrite.IsMatch(script))
                 Raise(TerminalRisk.RawBlockWrite);
+            if (DataWipe.IsMatch(script))
+                Raise(TerminalRisk.WipesData);
         }
 
         /// <summary>The index of the first word that is not an option or an option's value.</summary>
@@ -246,7 +282,8 @@ namespace FastbootEnhance.Core.Terminal
             return i;
         }
 
-        // The most serious risk wins: locking, then critical partitions, raw writes, wiping data, the slot.
+        // The most serious risk wins: locking, then critical partitions, raw writes, wiping data,
+        // erasing another partition, then the slot and emergency download.
         void Raise(TerminalRisk risk)
         {
             if (Rank(risk) > Rank(Risk))
@@ -257,11 +294,13 @@ namespace FastbootEnhance.Core.Terminal
         {
             switch (risk)
             {
-                case TerminalRisk.LocksBootloader: return 5;
-                case TerminalRisk.CriticalPartition: return 4;
-                case TerminalRisk.RawBlockWrite: return 3;
-                case TerminalRisk.WipesData: return 2;
+                case TerminalRisk.LocksBootloader: return 6;
+                case TerminalRisk.CriticalPartition: return 5;
+                case TerminalRisk.RawBlockWrite: return 4;
+                case TerminalRisk.WipesData: return 3;
+                case TerminalRisk.ErasesPartition: return 2;
                 case TerminalRisk.ChangesSlot: return 1;
+                case TerminalRisk.EmergencyDownload: return 1;
                 default: return 0;
             }
         }

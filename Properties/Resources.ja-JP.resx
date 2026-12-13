@@ -3616,4 +3616,10 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="flash_progress_label" xml:space="preserve">
     <value>書き込みの進行状況</value>
   </data>
+  <data name="terminal_erase" xml:space="preserve">
+    <value>このコマンドは {0} を消去します。中身はすべて失われ、書き直すまでスマートフォンが起動しない場合があります。実行しますか？</value>
+  </data>
+  <data name="terminal_edl" xml:space="preserve">
+    <value>このコマンドはスマートフォンを緊急ダウンロードモード (EDL) で再起動します。このモードではローレベルのツールでストレージを書き換えられます。抜けるには電源キーの組み合わせかそのツールが必要です。実行しますか？</value>
+  </data>
 </root>

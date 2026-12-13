@@ -3616,4 +3616,10 @@ Odin에서 AP에 {1}을(를) 넣고, BL, CP, CSC는 같은 펌웨어의 것을 �
   <data name="flash_progress_label" xml:space="preserve">
     <value>플래시 진행률</value>
   </data>
+  <data name="terminal_erase" xml:space="preserve">
+    <value>이 명령은 {0}을(를) 지웁니다. 안의 모든 내용이 사라지며, 다시 쓰기 전까지 휴대폰이 부팅되지 않을 수 있습니다. 실행할까요?</value>
+  </data>
+  <data name="terminal_edl" xml:space="preserve">
+    <value>이 명령은 휴대폰을 긴급 다운로드 모드(EDL)로 다시 시작합니다. 이 모드에서는 저수준 도구로 저장소를 다시 쓸 수 있습니다. 전원 키 조합이나 그런 도구로만 빠져나올 수 있습니다. 실행할까요?</value>
+  </data>
 </root>

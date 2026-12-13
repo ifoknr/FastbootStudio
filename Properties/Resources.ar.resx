@@ -3616,4 +3616,10 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="density_compact" xml:space="preserve">
     <value>مضغوط</value>
   </data>
+  <data name="terminal_erase" xml:space="preserve">
+    <value>هذا الأمر يمسح {0}. كل اللي فيه يروح، والجوال ممكن ما يقلع لين ينكتب من جديد. تنفيذه؟</value>
+  </data>
+  <data name="terminal_edl" xml:space="preserve">
+    <value>هذا الأمر يعيد تشغيل الجوال على وضع التحميل الطارئ (EDL)، وفيه تنكتب الذاكرة بأدوات منخفضة المستوى. ما يطلع منه إلا بأزرار الباور أو بهالأدوات. تنفيذه؟</value>
+  </data>
 </root>

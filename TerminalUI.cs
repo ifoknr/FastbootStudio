@@ -239,8 +239,13 @@ namespace FastbootEnhance
                     return ThemedDialog.ConfirmTyped(Properties.Resources.terminal_dd, Properties.Resources.critical_title, "dd");
                 case TerminalRisk.WipesData:
                     return Helper.confirm(Properties.Resources.terminal_wipe, Properties.Resources.confirm_title, true);
+                case TerminalRisk.ErasesPartition:
+                    return Helper.confirm(string.Format(Properties.Resources.terminal_erase, command.RiskTarget),
+                        Properties.Resources.confirm_title, true);
                 case TerminalRisk.ChangesSlot:
                     return Helper.confirm(Properties.Resources.terminal_slot, Properties.Resources.confirm_title, false);
+                case TerminalRisk.EmergencyDownload:
+                    return Helper.confirm(Properties.Resources.terminal_edl, Properties.Resources.confirm_title, true);
                 default:
                     return true;
             }

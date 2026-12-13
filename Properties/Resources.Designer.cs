@@ -10282,5 +10282,23 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("density_compact", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This command erases {0}. Everything on it is lost, and the phone may not start until it is written again. Run it?.
+        /// </summary>
+        public static string terminal_erase {
+            get {
+                return ResourceManager.GetString("terminal_erase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This command restarts the phone into emergency download mode (EDL), where its storage can be rewritten with low-level tools. Only a power-key combination or such a tool brings it out again. Run it?.
+        /// </summary>
+        public static string terminal_edl {
+            get {
+                return ResourceManager.GetString("terminal_edl", resourceCulture);
+            }
+        }
     }
 }

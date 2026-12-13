@@ -57,6 +57,28 @@ namespace FastbootEnhance.Core.Tests
         [InlineData("fastboot flash boot boot.img", TerminalRisk.None, null)]
         [InlineData("fastboot flash userdata userdata.img", TerminalRisk.None, null)]
         [InlineData("adb shell dd if=/dev/block/by-name/boot_a of=/sdcard/boot.img", TerminalRisk.None, null)]
+        // Options between the verb and the partition are skipped.
+        [InlineData("fastboot erase --slot=all modem", TerminalRisk.CriticalPartition, "modem")]
+        [InlineData("fastboot flash --slot all abl abl.img", TerminalRisk.CriticalPartition, "abl")]
+        [InlineData("fastboot flash --disable-verity --disable-verification vbmeta vbmeta.img", TerminalRisk.None, null)]
+        // Any other erase or format still asks.
+        [InlineData("fastboot erase boot", TerminalRisk.ErasesPartition, "boot")]
+        [InlineData("fastboot erase super", TerminalRisk.ErasesPartition, "super")]
+        [InlineData("fastboot format:ext4 system_a", TerminalRisk.ErasesPartition, "system_a")]
+        [InlineData("fastboot erase --slot=all userdata", TerminalRisk.WipesData, null)]
+        // adb: other ways to write, discard or wipe.
+        [InlineData("adb shell su -c \"cat /sdcard/boot.img > /dev/block/by-name/boot_a\"", TerminalRisk.RawBlockWrite, null)]
+        [InlineData("adb shell su -c \"blkdiscard /dev/block/sda\"", TerminalRisk.RawBlockWrite, null)]
+        [InlineData("adb shell mkfs.ext4 /dev/block/by-name/userdata", TerminalRisk.RawBlockWrite, null)]
+        [InlineData("adb shell rm -rf /sdcard", TerminalRisk.WipesData, null)]
+        [InlineData("adb shell rm -r -f /storage/emulated/0", TerminalRisk.WipesData, null)]
+        [InlineData("adb shell recovery --wipe_data", TerminalRisk.WipesData, null)]
+        [InlineData("adb reboot edl", TerminalRisk.EmergencyDownload, null)]
+        [InlineData("adb -s X reboot EDL", TerminalRisk.EmergencyDownload, null)]
+        [InlineData("adb shell rm -rf /data/local/tmp/magisk", TerminalRisk.None, null)]
+        [InlineData("adb shell rm -f /sdcard/old.img", TerminalRisk.None, null)]
+        [InlineData("adb shell ls /dev/block 2>/dev/null", TerminalRisk.None, null)]
+        [InlineData("adb reboot bootloader", TerminalRisk.None, null)]
         public void Risky_commands_are_recognised(string line, TerminalRisk risk, string target)
         {
             TerminalCommand command = TerminalCommand.Parse(line);
