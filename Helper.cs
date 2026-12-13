@@ -84,6 +84,25 @@ namespace FastbootEnhance
                 == MessageBoxResult.Yes;
         }
 
+        /// <summary>
+        /// The tick boxes in a list's rows are not focusable (a click on the row should not stop
+        /// on them), so the keyboard reaches them here: Space toggles the focused or selected row.
+        /// </summary>
+        public static void toggleOnSpace(ListView list)
+        {
+            list.PreviewKeyDown += delegate (object sender, System.Windows.Input.KeyEventArgs e)
+            {
+                if (e.Key != System.Windows.Input.Key.Space || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None)
+                    return;
+                ListViewItem focused = System.Windows.Input.Keyboard.FocusedElement as ListViewItem;
+                ICheckRow row = (focused != null ? focused.DataContext : list.SelectedItem) as ICheckRow;
+                if (row == null)
+                    return;
+                row.Selected = !row.Selected;
+                e.Handled = true;
+            };
+        }
+
         public class ListHelper<T>
         {
             public delegate bool Filter(T t);

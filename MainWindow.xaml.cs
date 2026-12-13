@@ -62,6 +62,11 @@ namespace FastbootEnhance
                 };
             }
 
+            // The rows' tick boxes, from the keyboard: Space.
+            Helper.toggleOnSpace(backup_partition_list);
+            Helper.toggleOnSpace(images_partitions);
+            Helper.toggleOnSpace(samsung_entries);
+
             Motion.AttachNav(main_tabs);
             wireQuickAction();
             wireLogs();

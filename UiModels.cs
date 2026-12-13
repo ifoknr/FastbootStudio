@@ -28,6 +28,12 @@ namespace FastbootEnhance
     }
 
     /// <summary>One partition in the flash queue. Updated from worker threads via the dispatcher.</summary>
+    /// <summary>A list row with a tick box: Space toggles it (see <see cref="Helper.toggleOnSpace"/>).</summary>
+    interface ICheckRow
+    {
+        bool Selected { get; set; }
+    }
+
     sealed class FlashRow : INotifyPropertyChanged
     {
         public enum Stage { Queued, Extracting, Verified, Flashing, Flashed, Failed, NotWritten, Later }
@@ -116,7 +122,7 @@ namespace FastbootEnhance
     }
 
     /// <summary>One partition on the Backup page.</summary>
-    sealed class BackupRow : INotifyPropertyChanged
+    sealed class BackupRow : INotifyPropertyChanged, ICheckRow
     {
         public enum Stage { Idle, Queued, Reading, Saved, Failed, Skipped }
 
@@ -273,7 +279,7 @@ namespace FastbootEnhance
     }
 
     /// <summary>One logical partition of a super image.</summary>
-    sealed class SuperRow : INotifyPropertyChanged
+    sealed class SuperRow : INotifyPropertyChanged, ICheckRow
     {
         public enum Stage { Idle, Queued, Extracting, Saved, Failed, Skipped }
 
@@ -578,7 +584,7 @@ namespace FastbootEnhance
     }
 
     /// <summary>One file inside a Samsung firmware tar.</summary>
-    sealed class SamsungEntryRow : INotifyPropertyChanged
+    sealed class SamsungEntryRow : INotifyPropertyChanged, ICheckRow
     {
         public enum Stage { Idle, Queued, Working, Saved, Failed }
 
