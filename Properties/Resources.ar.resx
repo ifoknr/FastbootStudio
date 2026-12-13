@@ -2316,7 +2316,7 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
     <value>إغلاق</value>
   </data>
   <data name="update_failed_title" xml:space="preserve">
-    <value>ما تم تحميل التحديث</value>
+    <value>لم يتم تحميل التحديث</value>
   </data>
   <data name="update_hash_mismatch" xml:space="preserve">
     <value>الملف اللي تحمّل ما يطابق بصمته SHA-256، فانحذف. جرّب مرة ثانية، أو حمّله من صفحة الإصدار.</value>
