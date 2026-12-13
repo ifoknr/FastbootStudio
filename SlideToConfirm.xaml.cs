@@ -1,6 +1,8 @@
 using System;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
@@ -201,6 +203,53 @@ namespace FastbootEnhance
                 confirm();
             else
                 animateTo(p, 200, new CubicEase { EasingMode = EasingMode.EaseOut });
+        }
+
+        /// <summary>
+        /// Screen readers and UI automation see a button they can invoke. Invoking passes the
+        /// same guards as the keyboard and a drag: nothing happens while the control is disabled
+        /// (the typed word does not match yet) or already done.
+        /// </summary>
+        protected override AutomationPeer OnCreateAutomationPeer()
+        {
+            return new SlidePeer(this);
+        }
+
+        void invokeFromAutomation()
+        {
+            if (IsDone || !IsEnabled)
+                return;
+            confirm();
+        }
+
+        sealed class SlidePeer : UserControlAutomationPeer, IInvokeProvider
+        {
+            public SlidePeer(SlideToConfirm owner) : base(owner)
+            {
+            }
+
+            protected override AutomationControlType GetAutomationControlTypeCore()
+            {
+                return AutomationControlType.Button;
+            }
+
+            protected override string GetClassNameCore()
+            {
+                return nameof(SlideToConfirm);
+            }
+
+            public override object GetPattern(PatternInterface patternInterface)
+            {
+                return patternInterface == PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
+            }
+
+            void IInvokeProvider.Invoke()
+            {
+                if (!IsEnabled())
+                    throw new ElementNotEnabledException();
+                SlideToConfirm slide = (SlideToConfirm)Owner;
+                slide.Dispatcher.BeginInvoke(new Action(slide.invokeFromAutomation));
+            }
         }
     }
 }
