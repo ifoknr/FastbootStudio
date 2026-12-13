@@ -61,7 +61,8 @@ namespace FastbootEnhance
             if (flashWorker != null)
             {
                 appendLog("flash stopped by the user");
-                abortFlash();
+                // Not waited for: the worker reports the stop itself, and the window stays responsive.
+                abortFlash(false);
             }
         }
 
@@ -2214,12 +2215,12 @@ namespace FastbootEnhance
         static volatile Thread flashWorker;
 
         /// <summary>
-        /// Called when the window closes mid-flash, after the user agreed to stop. Stops the
-        /// extraction and the fastboot process writing the current image, then waits for the
-        /// worker to remove its staging images, so neither a stray fastboot.exe nor gigabytes
-        /// of images outlive the app.
+        /// Stops the extraction and the fastboot process writing the current image. When the
+        /// window closes mid-flash (after the user agreed to stop), <paramref name="wait"/> also
+        /// waits for the worker to remove its staging images, so neither a stray fastboot.exe nor
+        /// gigabytes of images outlive the app; Stop on the bar does not wait.
         /// </summary>
-        public static void abortFlash()
+        public static void abortFlash(bool wait = true)
         {
             CancellationTokenSource cancel = flashCancel;
             if (cancel != null)
@@ -2230,7 +2231,7 @@ namespace FastbootEnhance
                 running.Abort();
 
             Thread worker = flashWorker;
-            if (worker != null)
+            if (wait && worker != null)
                 worker.Join(TimeSpan.FromSeconds(10));
         }
 
