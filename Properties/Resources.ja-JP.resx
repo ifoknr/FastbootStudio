@@ -3622,4 +3622,7 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="terminal_edl" xml:space="preserve">
     <value>このコマンドはスマートフォンを緊急ダウンロードモード (EDL) で再起動します。このモードではローレベルのツールでストレージを書き換えられます。抜けるには電源キーの組み合わせかそのツールが必要です。実行しますか？</value>
   </data>
+  <data name="backup_verify_unlisted" xml:space="preserve">
+    <value>次のイメージはフォルダーにありますが SHA256SUMS に載っていないため、確認できません:</value>
+  </data>
 </root>

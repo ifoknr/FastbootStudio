@@ -3622,4 +3622,7 @@ adb shell يحتاج أمر بعده، مثل adb shell getprop. وزر إيقا
   <data name="terminal_edl" xml:space="preserve">
     <value>هذا الأمر يعيد تشغيل الجوال على وضع التحميل الطارئ (EDL)، وفيه تنكتب الذاكرة بأدوات منخفضة المستوى. ما يطلع منه إلا بأزرار الباور أو بهالأدوات. تنفيذه؟</value>
   </data>
+  <data name="backup_verify_unlisted" xml:space="preserve">
+    <value>هالصور موجودة في المجلد بس مو مكتوبة في SHA256SUMS، فما في شي يقدر يتأكد منها:</value>
+  </data>
 </root>

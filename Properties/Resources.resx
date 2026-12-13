@@ -3622,4 +3622,7 @@ Do not unplug the phone or close this window until it ends. If it stops half-way
   <data name="terminal_edl" xml:space="preserve">
     <value>This command restarts the phone into emergency download mode (EDL), where its storage can be rewritten with low-level tools. Only a power-key combination or such a tool brings it out again. Run it?</value>
   </data>
+  <data name="backup_verify_unlisted" xml:space="preserve">
+    <value>These images are in the folder but not in SHA256SUMS, so nothing could check them:</value>
+  </data>
 </root>

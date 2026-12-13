@@ -978,18 +978,24 @@ namespace FastbootEnhance
                         report = new VerifyReport(true, new List<string>(), new List<string> { e.Message });
                     }
 
-                    log("Checked " + folder + ": " + report.Good.Count + " good, " + report.Bad.Count + " bad");
+                    log("Checked " + folder + ": " + report.Good.Count + " good, " + report.Bad.Count + " bad"
+                        + (report.Unlisted.Count > 0 ? ", not listed: " + string.Join(", ", report.Unlisted) : ""));
                     ui(delegate
                     {
                         setBusy(false);
+                        string unlisted = report.Unlisted.Count == 0 ? ""
+                            : "\n\n" + Properties.Resources.backup_verify_unlisted + "\n" + string.Join("\n", report.Unlisted);
                         if (!report.HadSums)
                             ThemedDialog.Show(Properties.Resources.backup_verify_none, Properties.Resources.backup_verify_title,
                                 MessageBoxButton.OK, MessageBoxImage.Warning);
-                        else if (report.AllGood)
+                        else if (report.AllGood && unlisted.Length == 0)
                             ThemedDialog.Done(string.Format(Properties.Resources.backup_verify_ok, report.Good.Count));
+                        else if (report.AllGood)
+                            ThemedDialog.Show(string.Format(Properties.Resources.backup_verify_ok, report.Good.Count) + unlisted,
+                                Properties.Resources.backup_verify_title, MessageBoxButton.OK, MessageBoxImage.Warning);
                         else
                             ThemedDialog.Show(string.Format(Properties.Resources.backup_verify_bad, report.Bad.Count, report.Total)
-                                + "\n\n" + string.Join("\n", report.Bad), Properties.Resources.backup_verify_title,
+                                + "\n\n" + string.Join("\n", report.Bad) + unlisted, Properties.Resources.backup_verify_title,
                                 MessageBoxButton.OK, MessageBoxImage.Error);
                     });
                 }, delegate { });

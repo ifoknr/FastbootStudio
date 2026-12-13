@@ -3622,4 +3622,7 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="terminal_edl" xml:space="preserve">
     <value>此命令会将手机重启到紧急下载模式 (EDL)，在该模式下可用底层工具重写其存储。只有电源键组合或此类工具才能让它退出。要运行吗？</value>
   </data>
+  <data name="backup_verify_unlisted" xml:space="preserve">
+    <value>以下镜像在文件夹中，但不在 SHA256SUMS 里，因此无法校验：</value>
+  </data>
 </root>

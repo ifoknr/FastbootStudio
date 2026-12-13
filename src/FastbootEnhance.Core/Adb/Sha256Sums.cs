@@ -82,7 +82,8 @@ namespace FastbootEnhance.Core.Adb
 
         /// <summary>
         /// Checks every file listed in <paramref name="folder"/>'s SHA256SUMS. Names that
-        /// would leave the folder are reported as failures rather than read.
+        /// would leave the folder are reported as failures rather than read. Images in the
+        /// folder the list does not name are reported too: nothing can vouch for them.
         /// </summary>
         public static VerifyReport Verify(string folder, CancellationToken cancellation = default(CancellationToken))
         {
@@ -93,10 +94,12 @@ namespace FastbootEnhance.Core.Adb
             List<string> good = new List<string>();
             List<string> bad = new List<string>();
             string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            HashSet<string> listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (KeyValuePair<string, string> entry in Parse(File.ReadAllText(sums)))
             {
                 string full = Path.GetFullPath(Path.Combine(folder, entry.Key));
+                listed.Add(full);
                 if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 {
                     bad.Add(entry.Key + " (outside the backup folder)");
@@ -113,23 +116,35 @@ namespace FastbootEnhance.Core.Adb
                     bad.Add(entry.Key + " (does not match)");
             }
 
-            return new VerifyReport(true, good, bad);
+            List<string> unlisted = new List<string>();
+            foreach (string image in Directory.GetFiles(folder, "*.img"))
+            {
+                if (!listed.Contains(Path.GetFullPath(image)))
+                    unlisted.Add(Path.GetFileName(image));
+            }
+            unlisted.Sort(StringComparer.OrdinalIgnoreCase);
+
+            return new VerifyReport(true, good, bad, unlisted);
         }
     }
 
     public sealed class VerifyReport
     {
-        public VerifyReport(bool hadSums, List<string> good, List<string> bad)
+        public VerifyReport(bool hadSums, List<string> good, List<string> bad, List<string> unlisted = null)
         {
             HadSums = hadSums;
             Good = good;
             Bad = bad;
+            Unlisted = unlisted ?? new List<string>();
         }
 
         /// <summary>False when the folder has no SHA256SUMS at all.</summary>
         public bool HadSums { get; }
         public List<string> Good { get; }
         public List<string> Bad { get; }
+
+        /// <summary>.img files in the folder that SHA256SUMS does not list, so were not checked.</summary>
+        public List<string> Unlisted { get; }
         public int Total => Good.Count + Bad.Count;
         public bool AllGood => HadSums && Bad.Count == 0 && Good.Count > 0;
     }

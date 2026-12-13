@@ -517,7 +517,8 @@ namespace FastbootEnhance
                         brush = "Danger";
                     }
                     log("copied " + row.Backup.Path + " to " + local + ": " + report.Good.Count + " of " + report.Total + " files match"
-                        + (report.Bad.Count > 0 ? " (" + string.Join(", ", report.Bad) + ")" : ""));
+                        + (report.Bad.Count > 0 ? " (" + string.Join(", ", report.Bad) + ")" : "")
+                        + (report.Unlisted.Count > 0 ? "; not in SHA256SUMS: " + string.Join(", ", report.Unlisted) : ""));
                 }
                 catch (Exception e)
                 {

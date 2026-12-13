@@ -337,6 +337,14 @@ namespace FastbootEnhance.Core.Tests
                 VerifyReport clean = Sha256Sums.Verify(folder);
                 Assert.True(clean.AllGood);
                 Assert.Equal(2, clean.Total);
+                Assert.Empty(clean.Unlisted);
+
+                // An image the list does not name is reported, not counted as checked.
+                File.WriteAllBytes(Path.Combine(folder, "modem.img"), new byte[] { 7 });
+                File.WriteAllBytes(Path.Combine(folder, "notes.txt"), new byte[] { 8 });
+                VerifyReport extra = Sha256Sums.Verify(folder);
+                Assert.True(extra.AllGood);
+                Assert.Equal(new[] { "modem.img" }, extra.Unlisted);
 
                 File.WriteAllBytes(Path.Combine(folder, "persist.img"), new byte[] { 4, 5, 7 });
                 File.AppendAllText(Path.Combine(folder, Sha256Sums.FileName),

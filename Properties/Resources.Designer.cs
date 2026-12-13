@@ -10300,5 +10300,14 @@ namespace FastbootEnhance.Properties {
                 return ResourceManager.GetString("terminal_edl", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These images are in the folder but not in SHA256SUMS, so nothing could check them:.
+        /// </summary>
+        public static string backup_verify_unlisted {
+            get {
+                return ResourceManager.GetString("backup_verify_unlisted", resourceCulture);
+            }
+        }
     }
 }
