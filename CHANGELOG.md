@@ -4,6 +4,20 @@
 
 <!-- The "## vX.Y.Z" section is the release notes and the Telegram post (.github/scripts/telegram-release.sh): Arabic bullets, then "**English**" and the same bullets in English. Keep it short. -->
 
+## v3.1.0
+- شكل جديد بالنعناعي والفحمي، وأيقونة جديدة: فلاشة USB زجاجية
+- «اسحب للتأكيد» للأوامر الخطيرة مثل مسح persist
+- حركة أنعم للأزرار والصفحات والنوافذ
+- صفحة «حول» جديدة، وبحث في السجلات، ووضع مضغوط
+- إصلاحات: النسخ الاحتياطي، Payload، أودين، التحديثات
+
+**English**
+- A new mint and charcoal look, and a new glass USB stick icon
+- Slide to Confirm for dangerous actions such as erasing persist
+- Smoother motion for buttons, pages and dialogs
+- A new About page, find in the logs, a compact density
+- Fixes: backup, Payload, Odin, updates
+
 ## v3.0.0
 - شكل جديد وأيقونة زجاجية جديدة: فحمي بالليلي، أبيض بالنهاري
 - القائمة بمجموعات، وشريط فوق يبيّن الجوال ووضعه، وشريط حالة تحت
