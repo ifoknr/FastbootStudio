@@ -258,7 +258,8 @@ namespace FastbootEnhance
                 VerifyOperationHashes = !skipChecks,
                 VerifyImageHash = !skipChecks,
                 IgnoreUnsupportedOperations = ignoreUnsupported,
-                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
+                MaxDegreeOfParallelism = PayloadExtractor.WorkersFor(
+                    selected.Select(name => payload.FindPartition(name)).Where(info => info != null))
             };
 
             long totalBytes = selected

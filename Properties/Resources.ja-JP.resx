@@ -3246,6 +3246,9 @@ Odin で {1} を AP に入れ、同じファームウェアの BL、CP、CSC と
   <data name="odin_flash_reading" xml:space="preserve">
     <value>{0} を検証中</value>
   </data>
+  <data name="odin_flash_unpacking" xml:space="preserve">
+    <value>{0} を展開中</value>
+  </data>
   <data name="odin_flash_damaged" xml:space="preserve">
     <value>{0}
 

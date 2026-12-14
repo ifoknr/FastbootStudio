@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using ChromeosUpdateEngine;
 
 namespace FastbootEnhance.Core.Payload
@@ -84,10 +85,12 @@ namespace FastbootEnhance.Core.Payload
         /// <summary>
         /// Copies every remaining byte of <paramref name="data"/> into <paramref name="dst"/>
         /// across <paramref name="extents"/>. The caller has already checked that the extents fit
-        /// the partition and that the data fills them.
+        /// the partition and that the data fills them. <paramref name="hash"/>, when set, is
+        /// updated with the same bytes at each extent's destination offset.
         /// </summary>
         internal static void Write(
-            Stream dst, IList<Extent> extents, uint blockSize, MemoryStream data, byte[] copyBuffer)
+            Stream dst, IList<Extent> extents, uint blockSize, MemoryStream data, byte[] copyBuffer,
+            ImageHasher hash)
         {
             long remaining = data.Length - data.Position;
 
@@ -100,7 +103,8 @@ namespace FastbootEnhance.Core.Payload
                 long capacity = (long)extent.NumBlocks * blockSize;
                 long take = Math.Min(capacity, remaining);
 
-                dst.Seek((long)extent.StartBlock * blockSize, SeekOrigin.Begin);
+                long at = (long)extent.StartBlock * blockSize;
+                dst.Seek(at, SeekOrigin.Begin);
 
                 long left = take;
                 while (left > 0)
@@ -110,6 +114,8 @@ namespace FastbootEnhance.Core.Payload
                     if (got <= 0)
                         throw new PayloadFormatException("decoded operation data ended early");
                     dst.Write(copyBuffer, 0, got);
+                    hash?.Add(at, copyBuffer, 0, got);
+                    at += got;
                     left -= got;
                 }
 
@@ -122,5 +128,101 @@ namespace FastbootEnhance.Core.Payload
                     "operation produced " + remaining + " bytes more than its destination extents hold");
             }
         }
+
+        /// <summary>
+        /// ZERO and DISCARD leave each extent's bytes as zeros. Count them in
+        /// <paramref name="hash"/> at the extent's own offset, holes between extents included.
+        /// </summary>
+        internal static void HashZeros(ImageHasher hash, IList<Extent> extents, uint blockSize)
+        {
+            if (hash == null)
+                return;
+            for (int i = 0; i < extents.Count; i++)
+            {
+                Extent extent = extents[i];
+                if (extent.StartBlock == SparseHole)
+                    continue;
+                hash.AddZeros((long)extent.StartBlock * blockSize, (long)extent.NumBlocks * blockSize);
+            }
+        }
+    }
+
+    /// <summary>
+    /// SHA-256 of the logical image, updated as extents are written. Gaps, ZERO and DISCARD
+    /// are zeros. A write that starts before the byte already hashed (overlap or out of order)
+    /// gives up, and the caller re-reads the file.
+    /// </summary>
+    internal sealed class ImageHasher : IDisposable
+    {
+        const int ZeroBufferSize = 1 << 20;
+
+        readonly SHA256 sha = SHA256.Create();
+        readonly byte[] zeros = new byte[ZeroBufferSize];
+        long covered;
+        bool abandoned;
+
+        public void Abandon() => abandoned = true;
+
+        /// <summary>Hash <paramref name="count"/> bytes of <paramref name="data"/> that were just written at <paramref name="offset"/>.</summary>
+        public void Add(long offset, byte[] data, int index, int count)
+        {
+            if (abandoned || count <= 0)
+                return;
+            if (offset < covered)
+            {
+                abandoned = true;
+                return;
+            }
+            if (offset > covered)
+                AddZeros(covered, offset - covered);
+            if (abandoned)
+                return;
+            sha.TransformBlock(data, index, count, null, 0);
+            covered += count;
+        }
+
+        /// <summary>Hash <paramref name="count"/> zero bytes that belong at <paramref name="offset"/>.</summary>
+        public void AddZeros(long offset, long count)
+        {
+            if (abandoned || count <= 0)
+                return;
+            if (offset < covered)
+            {
+                abandoned = true;
+                return;
+            }
+            long gap = offset - covered;
+            long total = gap + count;
+            while (total > 0)
+            {
+                int n = (int)Math.Min(zeros.Length, total);
+                sha.TransformBlock(zeros, 0, n, null, 0);
+                covered += n;
+                total -= n;
+            }
+        }
+
+        /// <summary>
+        /// Finishes the hash when every byte up to <paramref name="size"/> was covered in order.
+        /// The tail, if any, is zeros. Returns false when the running hash was abandoned.
+        /// </summary>
+        public bool TryFinish(long size, out byte[] hash)
+        {
+            hash = null;
+            if (abandoned || covered > size)
+            {
+                abandoned = true;
+                return false;
+            }
+            if (covered < size)
+                AddZeros(covered, size - covered);
+            if (abandoned)
+                return false;
+            sha.TransformFinalBlock(zeros, 0, 0);
+            hash = (byte[])sha.Hash.Clone();
+            return true;
+        }
+
+        public void Dispose() => sha.Dispose();
     }
 }

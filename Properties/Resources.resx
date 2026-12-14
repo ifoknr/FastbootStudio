@@ -3246,6 +3246,9 @@ The app downloads it from Google, checks its size and checksum against Google's 
   <data name="odin_flash_reading" xml:space="preserve">
     <value>Checking {0}</value>
   </data>
+  <data name="odin_flash_unpacking" xml:space="preserve">
+    <value>Unpacking {0}</value>
+  </data>
   <data name="odin_flash_damaged" xml:space="preserve">
     <value>{0}
 

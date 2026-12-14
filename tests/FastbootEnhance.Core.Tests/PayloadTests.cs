@@ -556,6 +556,24 @@ namespace FastbootEnhance.Core.Tests
         }
 
         [Fact]
+        public void Raw_workers_cap_at_four_and_xz_uses_the_core_count()
+        {
+            byte[] image = Data((int)BlockSize, 70);
+            string rawPath = SingleCodecPayload(InstallOperation.Types.Type.Replace, image, "boot");
+            string xzPath = SingleCodecPayload(InstallOperation.Types.Type.ReplaceXz, image, "system");
+            using (PayloadFile raw = PayloadFile.Open(rawPath, workDir))
+            using (PayloadFile xz = PayloadFile.Open(xzPath, workDir))
+            {
+                Assert.Equal(4, PayloadExtractor.WorkersFor(raw.Partitions, 8));
+                Assert.Equal(2, PayloadExtractor.WorkersFor(raw.Partitions, 2));
+                Assert.Equal(8, PayloadExtractor.WorkersFor(xz.Partitions, 8));
+                Assert.Equal(2, PayloadExtractor.WorkersFor(xz.Partitions, 2));
+                List<PayloadPartitionInfo> mixed = new List<PayloadPartitionInfo> { raw.Partitions[0], xz.Partitions[0] };
+                Assert.Equal(16, PayloadExtractor.WorkersFor(mixed, 16));
+            }
+        }
+
+        [Fact]
         public void A_failing_partition_does_not_sink_the_others()
         {
             TestPayloadBuilder builder = new TestPayloadBuilder { BlockSize = BlockSize };

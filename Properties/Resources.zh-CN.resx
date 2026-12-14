@@ -3246,6 +3246,9 @@ super 中的分区（system、vendor…）不包括在内。继续吗？</value>
   <data name="odin_flash_reading" xml:space="preserve">
     <value>正在检查 {0}</value>
   </data>
+  <data name="odin_flash_unpacking" xml:space="preserve">
+    <value>正在解包 {0}</value>
+  </data>
   <data name="odin_flash_damaged" xml:space="preserve">
     <value>{0}
 

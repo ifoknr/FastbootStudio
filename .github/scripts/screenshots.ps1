@@ -514,6 +514,23 @@ function Dialog-Button($dialog, [string] $label) {
     return @($dialog.FindAll($Scope::Descendants, $cond)) | Where-Object { $_.Current.Name -eq $label } | Select-Object -First 1
 }
 
+# The risky yes is a slide. It is a button named by its label, locked until the word matches,
+# and one invoke finishes it. A drag would be slower and easier to miss.
+function Slide-Button($dialog) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $Type::Button)
+    return @($dialog.FindAll($Scope::Descendants, $cond)) | Where-Object { $_.Current.ClassName -eq 'SlideToConfirm' } | Select-Object -First 1
+}
+
+function Confirm-Slide($dialog) {
+    $slide = Slide-Button $dialog
+    if ($null -eq $slide) { Fail "the confirmation has no slide" }
+    if (-not $slide.Current.IsEnabled) { Fail "the slide is still locked" }
+    $handle = $dialog.Current.NativeWindowHandle
+    $slide.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Wait-For { $d = Find-Dialog; $null -eq $d -or $d.Current.NativeWindowHandle -ne $handle } 10 "the dialog to close" | Out-Null
+    Start-Sleep -Milliseconds 800
+}
+
 # The stand-in sits in fastbootd with system_b, vendor_b... at size 0, as after a factory super.
 # Counts start here: flashing the OTA above may have sent some of these commands already.
 $activesBefore = Fastboot-Log 'set_active'
@@ -529,22 +546,22 @@ Close-Dialog $blocked
 if ((Fastboot-Log 'set_active') -gt $activesBefore) { Fail "set_active was sent to a slot with empty partitions" }
 Write-Host "slot switch: refused, b has empty logical partitions"
 
-# abl is part of the boot chain: Yes stays disabled until the name is typed.
+# abl is part of the boot chain: the slide stays locked until the name is typed.
 Filter-Partitions 'abl_a'
 Press 'fastboot_erase'
 $typedAsk = Wait-For { Find-Dialog } 20 "the critical partition confirmation"
 Start-Sleep -Milliseconds 600
-$yes = Dialog-Button $typedAsk 'Yes'
-if ($null -eq $yes) { Fail "the critical partition confirmation has no Yes button" }
-if ($yes.Current.IsEnabled) { Fail "Yes is enabled before the partition name is typed" }
+$slide = Slide-Button $typedAsk
+if ($null -eq $slide) { Fail "the critical partition confirmation has no slide" }
+if ($slide.Current.IsEnabled) { Fail "the slide is unlocked before the partition name is typed" }
 $typedBox = Wait-For { $typedAsk.FindFirst($Scope::Descendants, (New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $Type::Edit))) } 10 "the name box"
 $typedBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('abl')
 Start-Sleep -Milliseconds 400
-if ($yes.Current.IsEnabled) { Fail "Yes is enabled with the wrong name typed" }
+if ($slide.Current.IsEnabled) { Fail "the slide is unlocked with the wrong name typed" }
 $typedBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('abl_a')
-Wait-For { $yes.Current.IsEnabled } 5 "Yes to be enabled once the name is typed" | Out-Null
+Wait-For { $slide.Current.IsEnabled } 5 "the slide to unlock once the name is typed" | Out-Null
 Save-Window ('{0:D2}-critical-confirm' -f $i); $i++
-Answer-Dialog $typedAsk 'Yes'
+Confirm-Slide $typedAsk
 Wait-For { (Fastboot-Log 'erase abl_a') -gt 0 } 20 "fastboot erase abl_a" | Out-Null
 Write-Host "critical partition: erase sent only after the name was typed"
 
@@ -590,8 +607,8 @@ Press 'fastboot_flash'
 Choose-File $gki "the vendor_boot image dialog"
 $vendorAsk = Wait-For { Find-Dialog } 30 "the vendor_boot refusal"
 Start-Sleep -Milliseconds 600
-$vendorYes = Dialog-Button $vendorAsk 'Yes'
-if ($null -eq $vendorYes -or $vendorYes.Current.IsEnabled) { Fail "a boot image could go to vendor_boot without typing the partition name" }
+$vendorSlide = Slide-Button $vendorAsk
+if ($null -eq $vendorSlide -or $vendorSlide.Current.IsEnabled) { Fail "a boot image could go to vendor_boot without typing the partition name" }
 Save-Window ('{0:D2}b-boot-check-vendor-boot' -f ($i - 1))
 Answer-Dialog $vendorAsk 'No'
 if ((Fastboot-Log 'flash (init_boot_a|vendor_boot_a) ') -gt $bootFlashesBefore) { Fail "a boot image was flashed after the check was answered No" }
@@ -902,12 +919,12 @@ if (Test-Path $stockBoot) {
     Press 'root_flash'
     $rootAsk = Wait-For { Find-Dialog } 20 "the root flash confirmation"
     Start-Sleep -Milliseconds 600
-    $rootYes = Dialog-Button $rootAsk 'Yes'
-    if ($null -eq $rootYes -or $rootYes.Current.IsEnabled) { Fail "the root flash went ahead without the partition name" }
+    $rootSlide = Slide-Button $rootAsk
+    if ($null -eq $rootSlide -or $rootSlide.Current.IsEnabled) { Fail "the root flash went ahead without the partition name" }
     $rootBox = Wait-For { $rootAsk.FindFirst($Scope::Descendants, (New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $Type::Edit))) } 10 "the name box"
     $rootBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('boot')
-    Wait-For { $rootYes.Current.IsEnabled } 5 "Yes once boot is typed" | Out-Null
-    Answer-Dialog $rootAsk 'Yes'
+    Wait-For { $rootSlide.Current.IsEnabled } 5 "the slide to unlock once boot is typed" | Out-Null
+    Confirm-Slide $rootAsk
     $rootDone = Wait-For { Find-Dialog } 120 "the root flash to finish"
     Start-Sleep -Milliseconds 600
     Save-Window ('{0:D2}-root-flashed' -f $i); $i++

@@ -79,6 +79,8 @@ namespace FastbootEnhance
             {
                 poll.Stop();
                 checking?.Cancel();
+                OdinSources.Release(sources);
+                sources = null;
             };
             PreviewKeyDown += (sender, e) =>
             {
@@ -509,6 +511,7 @@ namespace FastbootEnhance
             checking?.Cancel();
             System.Threading.CancellationTokenSource cancel = new System.Threading.CancellationTokenSource();
             checking = cancel;
+            OdinSources.Release(sources);
             sources = null;
             plan = null;
             renderPlan();
@@ -518,7 +521,7 @@ namespace FastbootEnhance
             log("flash: reading " + string.Join(", ", paths.Select(Path.GetFileName)));
 
             DateTime shown = DateTime.MinValue;
-            Action<string, long, long> progress = (what, done, total) =>
+            Action<string, long, long, bool> progress = (what, done, total, unpacking) =>
             {
                 if (DateTime.UtcNow - shown < TimeSpan.FromMilliseconds(120) && done < total)
                     return;
@@ -526,13 +529,18 @@ namespace FastbootEnhance
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     plan_progress.Value = total > 0 ? done * 100.0 / total : 0;
-                    plan_reading_text.Text = string.Format(Properties.Resources.odin_flash_reading, Helper.ltr(what));
+                    string format = unpacking ? Properties.Resources.odin_flash_unpacking : Properties.Resources.odin_flash_reading;
+                    plan_reading_text.Text = string.Format(format, Helper.ltr(what));
                 }));
             };
             Task.Run(() => OdinSources.Read(paths, progress, cancel.Token), cancel.Token).ContinueWith(task =>
             {
                 if (cancel.IsCancellationRequested)
+                {
+                    if (task.Status == TaskStatus.RanToCompletion)
+                        OdinSources.Release(task.Result);
                     return;
+                }
                 checking = null;
                 flash_choose.IsEnabled = true;
                 plan_reading.Visibility = Visibility.Collapsed;
@@ -718,6 +726,8 @@ namespace FastbootEnhance
                     return OdinFlasher.Flash(link, flashing, reboot, step, log);
             }).ContinueWith(task =>
             {
+                // The unpacked images stay until the window closes or another package is opened,
+                // so a second attempt does not decode them again and does not send a missing file.
                 reading = false;
                 Busy.Set(Busy.Job.Odin, false);
                 secondary.IsEnabled = true;

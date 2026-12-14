@@ -1,9 +1,11 @@
 using System;
 using System.Buffers;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using ChromeosUpdateEngine;
+using Microsoft.Win32.SafeHandles;
 
 namespace FastbootEnhance.Core.Payload
 {
@@ -67,6 +69,9 @@ namespace FastbootEnhance.Core.Payload
             }
 
             long expectedSize = info.UnpackedSize;
+            // NTFS SetLength writes a zero for every byte. A sparse file keeps a hole, which
+            // still reads back as zeros, so ZERO, DISCARD and the manifest hash stay valid.
+            TryMarkSparse(output);
             output.SetLength(expectedSize);
 
             long bytesWritten = 0;
@@ -75,6 +80,7 @@ namespace FastbootEnhance.Core.Payload
 
             byte[] copyBuffer = ArrayPool<byte>.Shared.Rent(CopyBufferSize);
             MemoryStream decoded = new MemoryStream();
+            ImageHasher image = options.VerifyImageHash ? new ImageHasher() : null;
 
             try
             {
@@ -97,6 +103,7 @@ namespace FastbootEnhance.Core.Payload
                             }
                             skippedOperations++;
                             operationsDone++;
+                            image?.Abandon();
                             continue;
                         }
 
@@ -112,10 +119,12 @@ namespace FastbootEnhance.Core.Payload
                             throw new PayloadExtractionException(partitionName, "operation " + operationsDone + ": " + e.Message, e);
                         }
 
-                        // ZERO and DISCARD need no write: SetLength already zero-filled the image.
+                        // ZERO and DISCARD need no write: the file reads back as zeros there.
+                        // Those bytes still belong in the image hash.
                         if (operation.Type == InstallOperation.Types.Type.Zero ||
                             operation.Type == InstallOperation.Types.Type.Discard)
                         {
+                            ExtentWriter.HashZeros(image, operation.DstExtents, payload.BlockSize);
                             bytesWritten += destination;
                             operationsDone++;
                             Report(progress, partitionName, bytesWritten, expectedSize, operationsDone, operationsTotal);
@@ -163,7 +172,7 @@ namespace FastbootEnhance.Core.Payload
 
                             try
                             {
-                                ExtentWriter.Write(output, operation.DstExtents, payload.BlockSize, decoded, copyBuffer);
+                                ExtentWriter.Write(output, operation.DstExtents, payload.BlockSize, decoded, copyBuffer, image);
                             }
                             catch (PayloadFormatException e)
                             {
@@ -185,15 +194,64 @@ namespace FastbootEnhance.Core.Payload
 
                 if (options.VerifyImageHash && skippedOperations == 0)
                 {
-                    VerifyImage(update, partitionName, output, expectedSize, copyBuffer, cancellationToken);
+                    byte[] actual;
+                    if (image != null && image.TryFinish(expectedSize, out actual))
+                        CheckFinishedImage(update, partitionName, output, actual);
+                    else
+                        VerifyImage(update, partitionName, output, expectedSize, copyBuffer, cancellationToken);
                 }
 
                 return expectedSize;
             }
             finally
             {
+                if (image != null)
+                    image.Dispose();
                 decoded.Dispose();
                 ArrayPool<byte>.Shared.Return(copyBuffer);
+            }
+        }
+
+        /// <summary>FSCTL_SET_SPARSE. Marks a file so extending it does not write zeros.</summary>
+        const uint FsctlSetSparse = 0x000900C4;
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        static extern bool DeviceIoControl(
+            SafeFileHandle hDevice,
+            uint dwIoControlCode,
+            IntPtr lpInBuffer,
+            uint nInBufferSize,
+            IntPtr lpOutBuffer,
+            uint nOutBufferSize,
+            out uint lpBytesReturned,
+            IntPtr lpOverlapped);
+
+        static void TryMarkSparse(Stream output)
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                return;
+            FileStream file = output as FileStream;
+            if (file == null)
+                return;
+            try
+            {
+                uint returned;
+                DeviceIoControl(file.SafeFileHandle, FsctlSetSparse, IntPtr.Zero, 0, IntPtr.Zero, 0, out returned, IntPtr.Zero);
+            }
+            catch (DllNotFoundException)
+            {
+            }
+            catch (EntryPointNotFoundException)
+            {
+            }
+            catch (IOException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
             }
         }
 
@@ -241,18 +299,9 @@ namespace FastbootEnhance.Core.Payload
             byte[] buffer,
             CancellationToken cancellationToken)
         {
+            CheckSize(update, partitionName, output);
             PartitionInfo expected = update.NewPartitionInfo;
-            if (expected == null)
-                return;
-
-            if (expected.HasSize && output.Length != (long)expected.Size)
-            {
-                throw new PayloadExtractionException(
-                    partitionName,
-                    "image is " + output.Length + " bytes but the manifest says " + expected.Size);
-            }
-
-            if (!expected.HasHash || !output.CanRead)
+            if (expected == null || !expected.HasHash || !output.CanRead)
                 return;
 
             output.Position = 0;
@@ -271,12 +320,43 @@ namespace FastbootEnhance.Core.Payload
                 }
                 sha.TransformFinalBlock(buffer, 0, 0);
 
-                if (!BytesEqual(sha.Hash, expected.Hash.ToByteArray()))
-                {
-                    throw new PayloadExtractionException(
-                        partitionName,
-                        "the finished image does not match the SHA-256 in the manifest");
-                }
+                CheckHash(update, partitionName, sha.Hash);
+            }
+        }
+
+        /// <summary>
+        /// Size check, then the manifest hash, for an image whose SHA-256 was kept while it
+        /// was written. The mismatch text is the one <see cref="VerifyImage"/> uses.
+        /// </summary>
+        static void CheckFinishedImage(PartitionUpdate update, string partitionName, Stream output, byte[] actual)
+        {
+            CheckSize(update, partitionName, output);
+            CheckHash(update, partitionName, actual);
+        }
+
+        static void CheckSize(PartitionUpdate update, string partitionName, Stream output)
+        {
+            PartitionInfo expected = update.NewPartitionInfo;
+            if (expected == null || !expected.HasSize)
+                return;
+            if (output.Length != (long)expected.Size)
+            {
+                throw new PayloadExtractionException(
+                    partitionName,
+                    "image is " + output.Length + " bytes but the manifest says " + expected.Size);
+            }
+        }
+
+        static void CheckHash(PartitionUpdate update, string partitionName, byte[] actual)
+        {
+            PartitionInfo expected = update.NewPartitionInfo;
+            if (expected == null || !expected.HasHash)
+                return;
+            if (!BytesEqual(actual, expected.Hash.ToByteArray()))
+            {
+                throw new PayloadExtractionException(
+                    partitionName,
+                    "the finished image does not match the SHA-256 in the manifest");
             }
         }
 
