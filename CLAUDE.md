@@ -27,3 +27,9 @@ The full guide and the source files are in `ifoknr/tools`, folder `brand/` (BRAN
   and light.
 - Never commit a font file (personal-use licences): text is drawn as outlines.
 - Numbers in English digits in every language.
+
+## Ponytail: always on, ultra level
+Every session on this repository runs the Ponytail skill (`.claude/skills/ponytail/`, MIT, by
+DietrichGebert) at the ultra level: the smallest complete change, and before building, push back on
+any part the need does not justify. A SessionStart hook in `.claude/settings.json` loads it. The
+rules above come first, and Ponytail never cuts the checks and confirms that keep a phone safe.

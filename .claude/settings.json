@@ -9,5 +9,19 @@
     "GIT_AUTHOR_EMAIL": "253658289+ifoknr@users.noreply.github.com",
     "GIT_COMMITTER_NAME": "IFOKNR",
     "GIT_COMMITTER_EMAIL": "253658289+ifoknr@users.noreply.github.com"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "printf 'Ponytail is active for this whole session at the ultra level (IFOKNR set it in this repository). The rules of CLAUDE.md come first.\\n\\n'; cat \"$CLAUDE_PROJECT_DIR/.claude/skills/ponytail/SKILL.md\""
+          }
+        ]
+      }
+    ]
   }
 }
