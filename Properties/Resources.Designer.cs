@@ -9208,6 +9208,15 @@ namespace FastbootEnhance.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Unpacking {0}.
+        /// </summary>
+        public static string odin_flash_unpacking {
+            get {
+                return ResourceManager.GetString("odin_flash_unpacking", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to {0}.
         /// </summary>
         public static string odin_flash_damaged {

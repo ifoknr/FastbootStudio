@@ -137,6 +137,26 @@ namespace FastbootEnhance.Core.Tests
         }
 
         [Fact]
+        public void One_forward_read_matches_the_md5_check_and_the_tar_list()
+        {
+            string ap = WriteAp();
+            List<TarEntry> once;
+            Assert.Null(OdinTar.ReadMd5(ap, out once));
+            Assert.Null(OdinTar.VerifyMd5(ap));
+            using (FileStream f = File.OpenRead(ap))
+            {
+                List<TarEntry> listed = OdinTar.List(f);
+                Assert.Equal(listed.Count, once.Count);
+                for (int i = 0; i < listed.Count; i++)
+                {
+                    Assert.Equal(listed[i].Name, once[i].Name);
+                    Assert.Equal(listed[i].Size, once[i].Size);
+                    Assert.Equal(listed[i].DataOffset, once[i].DataOffset);
+                }
+            }
+        }
+
+        [Fact]
         public void A_damaged_tar_md5_fails_its_md5()
         {
             string ap = WriteAp();

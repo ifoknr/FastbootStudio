@@ -1782,6 +1782,58 @@ namespace FastbootEnhance
             return null;
         }
 
+        /// <summary>fastboot's "Sending sparse 'name' 1/12 (262140 KB)". The row key stays the payload name.</summary>
+        static bool TrySparseProgress(string line, out string name, out int index, out int count)
+        {
+            name = null;
+            index = 0;
+            count = 0;
+            const string prefix = "Sending sparse '";
+            if (line == null || !line.StartsWith(prefix, StringComparison.Ordinal))
+                return false;
+            int quote = line.IndexOf('\'', prefix.Length);
+            if (quote < prefix.Length)
+                return false;
+            int slash = line.IndexOf('/', quote + 1);
+            if (slash < 0)
+                return false;
+            int end = slash + 1;
+            while (end < line.Length && line[end] >= '0' && line[end] <= '9')
+                end++;
+            string indexText = line.Substring(quote + 1, slash - quote - 1).Trim();
+            string countText = line.Substring(slash + 1, end - (slash + 1));
+            if (!int.TryParse(indexText, out index) || !int.TryParse(countText, out count) || count <= 0)
+                return false;
+            name = line.Substring(prefix.Length, quote - prefix.Length);
+            return true;
+        }
+
+        /// <summary>Removes the staging folder, retrying a few times. A failure is logged, never thrown.</summary>
+        static void DeleteStaging(string staging)
+        {
+            if (string.IsNullOrEmpty(staging) || !Directory.Exists(staging))
+                return;
+            Exception failed = null;
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(staging, true);
+                    return;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    if (!Directory.Exists(staging))
+                        return;
+                    failed = e;
+                    if (attempt < 3)
+                        Thread.Sleep(100);
+                }
+            }
+            if (failed != null)
+                appendLog("could not delete " + staging + ": " + failed.Message);
+        }
+
         /// <summary>
         /// Extracts the whole payload first, in parallel, and only then writes it to the device.
         /// Nothing reaches the device until every image is present and its hash checks out, so a
@@ -1804,7 +1856,7 @@ namespace FastbootEnhance
                 VerifyOperationHashes = true,
                 VerifyImageHash = true,
                 IgnoreUnsupportedOperations = false,
-                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
+                MaxDegreeOfParallelism = PayloadExtractor.WorkersFor(parts)
             };
 
             // The Flash page's queue: one row per partition, updated as work moves along.
@@ -1977,7 +2029,7 @@ namespace FastbootEnhance
                         // deferred to the bootloader picks up where it stopped.
                         (int? code, string said) flashOne(PartitionResult result)
                         {
-                            updateRow(result.Partition, FlashRow.Stage.Flashing, 75.0);
+                            updateRow(result.Partition, FlashRow.Stage.Flashing, 50.0);
                             Queue<string> queue = targets[result.Partition];
                             System.Text.StringBuilder output = new System.Text.StringBuilder();
 
@@ -2001,6 +2053,16 @@ namespace FastbootEnhance
                                     {
                                         appendLog(line);
                                         output.AppendLine(line);
+                                        string sparseName;
+                                        int index, count;
+                                        if (!TrySparseProgress(line, out sparseName, out index, out count) || sparseName != target)
+                                            return;
+                                        double fraction = (double)index / count;
+                                        if (fraction > 1)
+                                            fraction = 1;
+                                        updateRow(result.Partition, FlashRow.Stage.Flashing, 50 + fraction * 50);
+                                        long soFar = flashedBytes + (long)(fraction * result.Size);
+                                        showPercent(50 + (int)(soFar * 50 / totalBytes));
                                     });
 
                                     exitCode = fastboot.WaitForExit();
@@ -2116,17 +2178,7 @@ namespace FastbootEnhance
                 finally
                 {
                     payload.Dispose();
-                    try
-                    {
-                        if (Directory.Exists(staging))
-                            Directory.Delete(staging, true);
-                    }
-                    catch (IOException)
-                    {
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                    }
+                    DeleteStaging(staging);
                 }
 
                 // Stopped by the user: say what that left on the phone, as a stopped single command does.

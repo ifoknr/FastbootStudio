@@ -50,6 +50,31 @@ namespace FastbootEnhance.Core.Payload
     {
         const int WriteBufferSize = 1 << 20;
 
+        /// <summary>
+        /// How many partitions to extract at once. xz, bzip2 and zstd use one worker per core.
+        /// REPLACE, zero and discard are limited by the disk and stay at four.
+        /// </summary>
+        public static int WorkersFor(IEnumerable<PayloadPartitionInfo> partitions, int? processorCount = null)
+        {
+            int cores = Math.Max(1, processorCount ?? Environment.ProcessorCount);
+            if (partitions != null)
+            {
+                foreach (PayloadPartitionInfo part in partitions)
+                {
+                    IReadOnlyList<string> codecs = part == null ? null : part.Codecs;
+                    if (codecs == null)
+                        continue;
+                    for (int i = 0; i < codecs.Count; i++)
+                    {
+                        string codec = codecs[i];
+                        if (codec == "xz" || codec == "bzip2" || codec == "zstd")
+                            return cores;
+                    }
+                }
+            }
+            return Math.Min(4, cores);
+        }
+
         public static ExtractionReport ExtractAll(
             PayloadFile payload,
             string outputDirectory,

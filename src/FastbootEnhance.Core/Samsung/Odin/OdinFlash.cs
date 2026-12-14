@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,7 +8,8 @@ namespace FastbootEnhance.Core.Samsung.Odin
 {
     /// <summary>
     /// One file to flash: a plain image (boot.img, boot.img.lz4) or an entry of a firmware tar.
-    /// LZ4 is decoded on the way to the phone, so <see cref="Size"/> is the decoded size.
+    /// LZ4 is decoded once while the package is read, so <see cref="Size"/> is the decoded size
+    /// and <see cref="Open"/> returns those bytes without decoding again.
     /// </summary>
     public sealed class OdinFlashSource
     {
@@ -46,14 +46,41 @@ namespace FastbootEnhance.Core.Samsung.Odin
         internal long DataOffset { get; set; } = -1;
         internal long StoredSize { get; set; }
 
-        /// <summary>The bytes to send, decoded. The caller disposes it.</summary>
+        /// <summary>The unpacked LZ4 image, when <see cref="Lz4"/> is set. Deleted by <see cref="Release"/>.</summary>
+        internal string DecodedPath { get; set; }
+
+        /// <summary>The bytes to send. The caller disposes the stream. LZ4 is not decoded here.</summary>
         public Stream Open()
         {
+            if (Lz4)
+            {
+                if (DecodedPath == null)
+                    throw new InvalidDataException(Name + ": the image was not unpacked");
+                return new FileStream(DecodedPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
+            }
             FileStream file = new FileStream(Origin, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
             Stream raw = DataOffset >= 0 ? OdinTar.Open(file, new TarEntry { Name = Name, Size = StoredSize, DataOffset = DataOffset }) : file;
-            if (!Lz4)
-                return new Owner(raw, file);
-            return new DecodedStream(output => Lz4Stream.Decode(raw, output), file);
+            return new Owner(raw, file);
+        }
+
+        /// <summary>Deletes the unpacked LZ4 image, if this source has one.</summary>
+        public void Release()
+        {
+            string path = DecodedPath;
+            DecodedPath = null;
+            if (path == null)
+                return;
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
 
         /// <summary>A stream that also closes the file under it.</summary>
@@ -85,198 +112,136 @@ namespace FastbootEnhance.Core.Samsung.Odin
     }
 
     /// <summary>
-    /// Bytes written by a decoder on its own thread, read here as they come: the decoder never
-    /// gets more than a few blocks ahead, so a 9 GB super.img.lz4 is never held whole.
-    /// </summary>
-    sealed class DecodedStream : Stream
-    {
-        readonly BlockingCollection<byte[]> blocks = new BlockingCollection<byte[]>(8);
-        readonly CancellationTokenSource stop = new CancellationTokenSource();
-        readonly Thread thread;
-        readonly Stream file;
-        Exception failure;
-        byte[] current;
-        int position;
-
-        public DecodedStream(Action<Stream> decode, Stream file)
-        {
-            this.file = file;
-            thread = new Thread(() =>
-            {
-                try
-                {
-                    decode(new Writer(this));
-                }
-                catch (OperationCanceledException) when (stop.IsCancellationRequested)
-                {
-                }
-                catch (Exception e)
-                {
-                    failure = e;
-                }
-                finally
-                {
-                    blocks.CompleteAdding();
-                }
-            }) { IsBackground = true, Name = "lz4 decode" };
-            thread.Start();
-        }
-
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            while (current == null || position >= current.Length)
-            {
-                if (!blocks.TryTake(out current, Timeout.Infinite))
-                {
-                    if (failure != null)
-                        throw new InvalidDataException(failure.Message, failure);
-                    return 0;
-                }
-                position = 0;
-            }
-            int n = Math.Min(count, current.Length - position);
-            Buffer.BlockCopy(current, position, buffer, offset, n);
-            position += n;
-            return n;
-        }
-
-        sealed class Writer : Stream
-        {
-            readonly DecodedStream owner;
-            public Writer(DecodedStream owner) { this.owner = owner; }
-            public override bool CanRead => false;
-            public override bool CanSeek => false;
-            public override bool CanWrite => true;
-            public override long Length => throw new NotSupportedException();
-            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-            public override void Flush() { }
-            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
-            public override void Write(byte[] buffer, int offset, int count)
-            {
-                if (count == 0)
-                    return;
-                byte[] copy = new byte[count];
-                Buffer.BlockCopy(buffer, offset, copy, 0, count);
-                owner.blocks.Add(copy, owner.stop.Token);
-            }
-        }
-
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                stop.Cancel();
-                // Unblocks a decoder waiting for room.
-                while (blocks.TryTake(out _)) { }
-                thread.Join();
-                file.Dispose();
-                stop.Dispose();
-                blocks.Dispose();
-            }
-            base.Dispose(disposing);
-        }
-    }
-
-    /// <summary>
     /// Reads the chosen files before anything is sent: each .tar.md5 against its MD5 line, each
-    /// tar's list of files, and each LZ4 image decoded once to learn its size and prove it
-    /// whole. A damaged file is found here, never half-way through a flash.
+    /// tar's list of files, and each LZ4 image decoded once into a temp file so the flash sends
+    /// those bytes without decoding again. A damaged file is found here, never half-way through
+    /// a flash.
     /// </summary>
     public static class OdinSources
     {
         /// <summary>
         /// The files to flash from <paramref name="paths"/> (.tar.md5, .tar, .img, .bin, .lz4…).
-        /// <paramref name="progress"/> gets (what is being read, bytes done, bytes in all).
-        /// Throws InvalidDataException naming the file that is damaged.
+        /// <paramref name="progress"/> gets (what is being read, bytes done, bytes in all, true while
+        /// an LZ4 image is unpacked). Throws InvalidDataException naming the file that is damaged.
         /// </summary>
-        public static List<OdinFlashSource> Read(IEnumerable<string> paths, Action<string, long, long> progress = null,
+        public static List<OdinFlashSource> Read(IEnumerable<string> paths, Action<string, long, long, bool> progress = null,
             CancellationToken cancel = default)
         {
             List<OdinFlashSource> sources = new List<OdinFlashSource>();
-            foreach (string path in paths)
+            try
             {
-                cancel.ThrowIfCancellationRequested();
-                string name = Path.GetFileName(path);
-                bool isTar = name.EndsWith(".tar", StringComparison.OrdinalIgnoreCase)
-                    || name.EndsWith(".tar.md5", StringComparison.OrdinalIgnoreCase);
-                long length = new FileInfo(path).Length;
-                if (!isTar)
-                {
-                    OdinFlashSource single = new OdinFlashSource
-                    {
-                        Origin = path,
-                        Name = name,
-                        Lz4 = name.EndsWith(".lz4", StringComparison.OrdinalIgnoreCase),
-                        StoredSize = length,
-                        Size = length,
-                    };
-                    if (single.Lz4)
-                        single.Size = decodedSize(single, (done) => progress?.Invoke(name, done, length), cancel);
-                    sources.Add(single);
-                    continue;
-                }
-
-                if (name.EndsWith(".md5", StringComparison.OrdinalIgnoreCase))
-                {
-                    string wrong = OdinTar.VerifyMd5(path, done => progress?.Invoke(name, done, length), cancel);
-                    if (wrong != null)
-                        throw new InvalidDataException(name + ": " + wrong);
-                }
-                FirmwarePart? part = FirmwareFile.FromPath(path)?.Part;
-                List<TarEntry> entries;
-                using (FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    entries = OdinTar.List(file);
-                foreach (TarEntry entry in entries)
+                foreach (string path in paths)
                 {
                     cancel.ThrowIfCancellationRequested();
-                    OdinFlashSource source = new OdinFlashSource
+                    string name = Path.GetFileName(path);
+                    bool isTar = name.EndsWith(".tar", StringComparison.OrdinalIgnoreCase)
+                        || name.EndsWith(".tar.md5", StringComparison.OrdinalIgnoreCase);
+                    long length = new FileInfo(path).Length;
+                    if (!isTar)
                     {
-                        Origin = path,
-                        Name = entry.Name,
-                        Lz4 = entry.Lz4,
-                        StoredSize = entry.Size,
-                        Size = entry.Size,
-                        DataOffset = entry.DataOffset,
-                        Part = part,
-                    };
-                    if (source.Lz4)
-                    {
-                        string what = name + " › " + entry.Name;
-                        source.Size = decodedSize(source, done => progress?.Invoke(what, done, entry.Size), cancel);
+                        OdinFlashSource single = new OdinFlashSource
+                        {
+                            Origin = path,
+                            Name = name,
+                            Lz4 = name.EndsWith(".lz4", StringComparison.OrdinalIgnoreCase),
+                            StoredSize = length,
+                            Size = length,
+                        };
+                        if (single.Lz4)
+                            single.Size = Unpack(single, done => progress?.Invoke(name, done, length, true), cancel);
+                        sources.Add(single);
+                        continue;
                     }
-                    sources.Add(source);
+
+                    FirmwarePart? part = FirmwareFile.FromPath(path)?.Part;
+                    List<TarEntry> entries;
+                    if (name.EndsWith(".md5", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string wrong = OdinTar.ReadMd5(path, out entries,
+                            done => progress?.Invoke(name, done, length, false), cancel);
+                        if (wrong != null)
+                            throw new InvalidDataException(name + ": " + wrong);
+                    }
+                    else
+                    {
+                        using (FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                            entries = OdinTar.List(file);
+                    }
+                    foreach (TarEntry entry in entries)
+                    {
+                        cancel.ThrowIfCancellationRequested();
+                        OdinFlashSource source = new OdinFlashSource
+                        {
+                            Origin = path,
+                            Name = entry.Name,
+                            Lz4 = entry.Lz4,
+                            StoredSize = entry.Size,
+                            Size = entry.Size,
+                            DataOffset = entry.DataOffset,
+                            Part = part,
+                        };
+                        if (source.Lz4)
+                        {
+                            string what = name + " › " + entry.Name;
+                            source.Size = Unpack(source, done => progress?.Invoke(what, done, entry.Size, true), cancel);
+                        }
+                        sources.Add(source);
+                    }
                 }
+                return sources;
             }
-            return sources;
+            catch
+            {
+                Release(sources);
+                throw;
+            }
         }
 
-        static long decodedSize(OdinFlashSource source, Action<long> progress, CancellationToken cancel)
+        /// <summary>Deletes every unpacked LZ4 image in <paramref name="sources"/>.</summary>
+        public static void Release(IEnumerable<OdinFlashSource> sources)
         {
-            using (FileStream file = new FileStream(source.Origin, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+            if (sources == null)
+                return;
+            foreach (OdinFlashSource source in sources)
+                source?.Release();
+        }
+
+        /// <summary>Decodes one LZ4 image into a temp file. The file is removed if the frame is damaged.</summary>
+        static long Unpack(OdinFlashSource source, Action<long> progress, CancellationToken cancel)
+        {
+            string temp = Path.Combine(Path.GetTempPath(), "fbe-odin-" + Guid.NewGuid().ToString("N") + ".img");
+            try
             {
-                Stream raw = source.DataOffset >= 0
-                    ? OdinTar.Open(file, new TarEntry { Name = source.Name, Size = source.StoredSize, DataOffset = source.DataOffset })
-                    : file;
+                using (FileStream output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
+                using (FileStream file = new FileStream(source.Origin, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+                {
+                    Stream raw = source.DataOffset >= 0
+                        ? OdinTar.Open(file, new TarEntry { Name = source.Name, Size = source.StoredSize, DataOffset = source.DataOffset })
+                        : file;
+                    try
+                    {
+                        long size = Lz4Stream.Decode(raw, output, progress, cancel);
+                        source.DecodedPath = temp;
+                        return size;
+                    }
+                    catch (InvalidDataException e)
+                    {
+                        throw new InvalidDataException(source.Name + ": " + e.Message, e);
+                    }
+                }
+            }
+            catch
+            {
+                source.DecodedPath = null;
                 try
                 {
-                    return Lz4Stream.Decode(raw, Stream.Null, progress, cancel);
+                    if (File.Exists(temp))
+                        File.Delete(temp);
                 }
-                catch (InvalidDataException e)
+                catch (IOException)
                 {
-                    throw new InvalidDataException(source.Name + ": " + e.Message, e);
                 }
+                throw;
             }
         }
     }

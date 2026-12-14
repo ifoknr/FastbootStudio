@@ -10,6 +10,7 @@ namespace FastbootEnhance.Core.Tests
     public class OdinFlashTests : IDisposable
     {
         readonly string dir = Path.Combine(Path.GetTempPath(), "odinflash-" + Guid.NewGuid().ToString("N"));
+        readonly List<OdinFlashSource> opened = new List<OdinFlashSource>();
 
         public OdinFlashTests()
         {
@@ -18,6 +19,7 @@ namespace FastbootEnhance.Core.Tests
 
         public void Dispose()
         {
+            OdinSources.Release(opened);
             Directory.Delete(dir, true);
         }
 
@@ -50,8 +52,12 @@ namespace FastbootEnhance.Core.Tests
 
         static readonly byte[] Pit = FakeOdinDevice.SamplePit();
 
-        static OdinFlashPlan Plan(IEnumerable<string> paths, string model = "SM-S911B") =>
-            OdinFlashPlan.Build(OdinSources.Read(paths), Pit, model);
+        OdinFlashPlan Plan(IEnumerable<string> paths, string model = "SM-S911B")
+        {
+            List<OdinFlashSource> sources = OdinSources.Read(paths);
+            opened.AddRange(sources);
+            return OdinFlashPlan.Build(sources, Pit, model);
+        }
 
         // ---------------------------------------------------------------- the client
 

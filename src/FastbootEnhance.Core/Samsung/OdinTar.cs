@@ -102,6 +102,175 @@ namespace FastbootEnhance.Core.Samsung
             }
         }
 
+        /// <summary>
+        /// One forward read of a .tar.md5: the MD5 of the covered bytes and the entries
+        /// <see cref="List"/> would return. Returns the same string as <see cref="VerifyMd5"/>
+        /// (null when the hash matches). The stream that is hashed is never seeked, so every
+        /// covered byte is seen in order. The trailer is read from a second handle first.
+        /// </summary>
+        public static string ReadMd5(string path, out List<TarEntry> entries, Action<long> progress = null,
+            CancellationToken cancel = default)
+        {
+            entries = new List<TarEntry>();
+            Md5Trailer trailer;
+            using (FileStream tail = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                trailer = ReadTrailer(tail);
+            if (trailer == null)
+                return "no MD5 line at the end of the file";
+
+            using (FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+            using (MD5 md5 = MD5.Create())
+            {
+                byte[] chunk = new byte[1 << 20];
+                byte[] header = new byte[Block];
+                long pos = 0;
+                long covers = trailer.Covers;
+                long limit = file.Length;
+                bool ended = false;
+                string damaged = null;
+                string longName = null;
+                long? paxSize = null;
+                List<TarEntry> found = entries;
+
+                int Pull(byte[] dest, int offset, int count)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    int n = file.Read(dest, offset, count);
+                    if (n <= 0)
+                        return 0;
+                    if (pos < covers)
+                    {
+                        int hashed = (int)Math.Min(n, covers - pos);
+                        md5.TransformBlock(dest, offset, hashed, null, 0);
+                        progress?.Invoke(pos + hashed);
+                    }
+                    pos += n;
+                    return n;
+                }
+
+                bool Take(byte[] dest, int count)
+                {
+                    int got = 0;
+                    while (got < count)
+                    {
+                        int n = Pull(dest, got, count - got);
+                        if (n <= 0)
+                        {
+                            ended = true;
+                            return false;
+                        }
+                        got += n;
+                    }
+                    return true;
+                }
+
+                void Skip(long count)
+                {
+                    while (count > 0 && !ended)
+                    {
+                        int want = (int)Math.Min(chunk.Length, count);
+                        int got = Pull(chunk, 0, want);
+                        if (got <= 0)
+                        {
+                            ended = true;
+                            return;
+                        }
+                        count -= got;
+                    }
+                }
+
+                while (pos + Block <= limit && damaged == null && !ended)
+                {
+                    long headerAt = pos;
+                    if (!Take(header, Block))
+                        break;
+                    if (IsZero(header))
+                        break;
+                    if (!ChecksumOk(header))
+                    {
+                        if (found.Count == 0)
+                            damaged = "Not a tar file.";
+                        break;
+                    }
+
+                    long size;
+                    try
+                    {
+                        size = Number(header, 124, 12);
+                    }
+                    catch (InvalidDataException)
+                    {
+                        damaged = "Not a tar number.";
+                        break;
+                    }
+                    char type = (char)header[156];
+                    if (paxSize != null && type != 'x' && type != 'g' && type != 'L')
+                    {
+                        size = paxSize.Value;
+                        paxSize = null;
+                    }
+                    long data = headerAt + Block;
+                    if (size < 0 || size > limit - data)
+                    {
+                        damaged = "The tar is cut short.";
+                        break;
+                    }
+                    long padded = (size + Block - 1) / Block * Block;
+
+                    if (type == 'L' || type == 'x' || type == 'g')
+                    {
+                        if (size > HeaderDataMax)
+                        {
+                            damaged = "The tar has a damaged header.";
+                            break;
+                        }
+                        byte[] text = new byte[size];
+                        if (!Take(text, (int)size))
+                            break;
+                        long pad = padded - size;
+                        if (pad > 0)
+                            Skip(pad);
+                        if (type == 'L')
+                        {
+                            longName = Text(text, 0, text.Length);
+                        }
+                        else
+                        {
+                            string pax = Encoding.UTF8.GetString(text);
+                            Match p = Regex.Match(pax, @"\d+ path=([^\n]*)\n");
+                            if (p.Success && type == 'x')
+                                longName = p.Groups[1].Value;
+                            Match z = Regex.Match(pax, @"\d+ size=(\d{1,18})\n");
+                            if (z.Success && type == 'x')
+                                paxSize = long.Parse(z.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                    }
+                    else
+                    {
+                        string name = longName ?? FullName(header);
+                        longName = null;
+                        if (type == '0' || type == '\0' || type == '7')
+                            found.Add(new TarEntry { Name = name, Size = size, DataOffset = data });
+                        if (padded > 0)
+                            Skip(padded);
+                    }
+                }
+
+                if (!ended && pos < covers)
+                    Skip(covers - pos);
+                if (ended || pos < covers)
+                    return "the file ends early";
+
+                md5.TransformFinalBlock(chunk, 0, 0);
+                string actual = Hex(md5.Hash);
+                if (actual != trailer.Md5)
+                    return "MD5 is " + actual + ", the file says " + trailer.Md5;
+                if (damaged != null)
+                    throw new InvalidDataException(damaged);
+                return null;
+            }
+        }
+
         /// <summary>The files in a tar (ustar or GNU, with long names and sizes over 8 GiB).</summary>
         public static List<TarEntry> List(Stream tar)
         {

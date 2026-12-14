@@ -3246,6 +3246,9 @@ Odin에서 AP에 {1}을(를) 넣고, BL, CP, CSC는 같은 펌웨어의 것을 �
   <data name="odin_flash_reading" xml:space="preserve">
     <value>{0} 검사 중</value>
   </data>
+  <data name="odin_flash_unpacking" xml:space="preserve">
+    <value>{0} 푸는 중</value>
+  </data>
   <data name="odin_flash_damaged" xml:space="preserve">
     <value>{0}
 
