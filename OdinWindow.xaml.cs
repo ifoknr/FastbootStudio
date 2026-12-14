@@ -726,7 +726,8 @@ namespace FastbootEnhance
                     return OdinFlasher.Flash(link, flashing, reboot, step, log);
             }).ContinueWith(task =>
             {
-                OdinSources.Release(sources);
+                // The unpacked images stay until the window closes or another package is opened,
+                // so a second attempt does not decode them again and does not send a missing file.
                 reading = false;
                 Busy.Set(Busy.Job.Odin, false);
                 secondary.IsEnabled = true;
