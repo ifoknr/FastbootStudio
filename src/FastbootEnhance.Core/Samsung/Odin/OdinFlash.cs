@@ -63,23 +63,34 @@ namespace FastbootEnhance.Core.Samsung.Odin
             return new Owner(raw, file);
         }
 
-        /// <summary>Deletes the unpacked LZ4 image, if this source has one.</summary>
+        /// <summary>
+        /// Deletes the unpacked LZ4 image, if this source has one. The path stays when the
+        /// delete fails, so a later release can try again instead of leaving gigabytes behind.
+        /// </summary>
         public void Release()
         {
             string path = DecodedPath;
-            DecodedPath = null;
             if (path == null)
                 return;
-            try
+            for (int attempt = 0; attempt < 4; attempt++)
             {
-                if (File.Exists(path))
-                    File.Delete(path);
-            }
-            catch (IOException)
-            {
-            }
-            catch (UnauthorizedAccessException)
-            {
+                try
+                {
+                    if (File.Exists(path))
+                        File.Delete(path);
+                    DecodedPath = null;
+                    return;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    if (!File.Exists(path))
+                    {
+                        DecodedPath = null;
+                        return;
+                    }
+                    if (attempt < 3)
+                        Thread.Sleep(100);
+                }
             }
         }
 
@@ -232,14 +243,16 @@ namespace FastbootEnhance.Core.Samsung.Odin
             }
             catch
             {
-                source.DecodedPath = null;
                 try
                 {
                     if (File.Exists(temp))
                         File.Delete(temp);
+                    source.DecodedPath = null;
                 }
-                catch (IOException)
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
+                    // A later Release still knows where the file is.
+                    source.DecodedPath = temp;
                 }
                 throw;
             }
